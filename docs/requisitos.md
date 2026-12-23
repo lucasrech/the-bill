@@ -13,7 +13,8 @@ perde o controle do que vai pagar nos próximos meses.
 6. **Alertas:** fatura perto de vencer e mês com saldo negativo.
 
 ## Regras
-- Compra após o fechamento vai para a fatura seguinte.
+- Compra no dia do fechamento ou depois vai para a fatura seguinte.
+- A fatura sugerida pode ser ajustada manualmente na compra (os bancos variam).
 - Um só usuário, funcionando sem internet.
 - Backup e restauração em arquivo.
 - Nunca pedir número ou senha de cartão.
@@ -27,6 +28,3 @@ perde o controle do que vai pagar nos próximos meses.
 - [ ] 3. Estoque
 - [ ] 4. Vendas
 - [ ] 5. Fluxo de caixa completo
-
-## A confirmar
-- Compra feita no próprio dia do fechamento entra em qual fatura?

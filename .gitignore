@@ -1,0 +1,30 @@
+# Gradle e build
+.gradle/
+build/
+out/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.kotlin/
+
+# Configuração local
+local.properties
+
+# Segredos: chaves de assinatura nunca vão para o Git
+*.jks
+*.keystore
+keystore.properties
+*.base64
+
+# Saídas
+*.apk
+*.aab
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db

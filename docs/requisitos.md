@@ -1,0 +1,30 @@
+# Requisitos
+
+## Problema
+O dono de um pequeno comércio compra mercadorias parceladas em vários cartões e
+perde o controle do que vai pagar nos próximos meses.
+
+## Funções
+1. **Cartões:** apelido, fechamento, vencimento e limite.
+2. **Compras:** data, fornecedor, itens, quantidade, custo, cartão e parcelas, com entrada no estoque.
+3. **Estoque:** quantidade, custo, preço de venda e alerta de estoque baixo.
+4. **Vendas:** dinheiro, Pix, débito, crédito ou fiado (à vista ou parcelado), com baixa no estoque.
+5. **Fluxo de caixa:** entradas, faturas por cartão, outras despesas e saldo previsto para 12 meses.
+6. **Alertas:** fatura perto de vencer e mês com saldo negativo.
+
+## Regras
+- Compra no dia do fechamento ou depois vai para a fatura seguinte.
+- A fatura sugerida pode ser ajustada manualmente na compra (os bancos variam).
+- Um só usuário, funcionando sem internet.
+- Backup e restauração em arquivo.
+- Nunca pedir número ou senha de cartão.
+- Valores guardados em centavos.
+- Interface em português, com telas simples e botões grandes.
+
+## Etapas
+- [x] 0. Preparação do repositório
+- [ ] 1. Cartões e compras
+- [ ] 2. Previsão das faturas
+- [ ] 3. Estoque
+- [ ] 4. Vendas
+- [ ] 5. Fluxo de caixa completo

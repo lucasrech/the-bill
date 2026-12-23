@@ -1,0 +1,34 @@
+# Rode UMA única vez. Gera a chave que assina todos os APKs.
+name: Criar chave de assinatura
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chave:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Gerar chave
+        run: |
+          mkdir chave
+          SENHA=$(openssl rand -hex 24)
+          echo "::add-mask::$SENHA"
+          keytool -genkeypair -keystore thebill.jks -alias thebill \
+            -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$SENHA" -keypass "$SENHA" -dname "CN=The Bill"
+          base64 -w0 thebill.jks > chave/KEYSTORE_BASE64.txt
+          printf '%s' "$SENHA" > chave/KEYSTORE_PASSWORD.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chave-de-assinatura
+          path: chave/
+          retention-days: 1

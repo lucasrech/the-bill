@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.lucasrech.thebill.domain.model.Expense
 import com.lucasrech.thebill.domain.model.Money
 import com.lucasrech.thebill.domain.repository.ExpenseRepository
+import com.lucasrech.thebill.domain.usecase.ExpenseSchedule
 import com.lucasrech.thebill.ui.common.AppTopBar
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.BottomActionBar
@@ -216,15 +217,16 @@ private fun saveAll(repository: ExpenseRepository, original: Expense?, expense: 
 
 /** "Esta e as próximas": encerra a antiga antes de [from] e cria outra, levando os pagamentos de lá em diante. */
 private fun saveFrom(repository: ExpenseRepository, original: Expense, changed: Expense, from: YearMonth) {
-    val firstDate = from.atDay(minOf(changed.firstDate.dayOfMonth, from.lengthOfMonth()))
-    repository.save(changed.copy(id = 0, firstDate = firstDate))
-    // ids são crescentes (AUTOINCREMENT): o maior é o recém-criado.
-    val newId = repository.expenses().maxOf { it.id }
-    repository.payments()
-        .filter { it.expenseId == original.id && it.month >= from }
-        .forEach {
+    val payments = repository.payments().filter { it.expenseId == original.id && it.month >= from }
+    ExpenseSchedule.startingAt(changed, from).forEach { part ->
+        repository.save(part)
+        // ids são crescentes (AUTOINCREMENT): o maior é o recém-criado.
+        val newId = repository.expenses().maxOf { it.id }
+        val first = YearMonth.from(part.firstDate)
+        payments.filter { if (part.monthly) it.month >= first else it.month == first }.forEach {
             repository.pay(it.copy(expenseId = newId))
             repository.unpay(original.id, it.month)
         }
+    }
     repository.save(original.copy(endMonth = from.minusMonths(1)))
 }

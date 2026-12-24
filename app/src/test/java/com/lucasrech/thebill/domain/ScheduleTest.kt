@@ -56,4 +56,18 @@ class ScheduleTest {
         assertEquals(1, ExpenseSchedule.occurrences(once, YearMonth.of(2027, 12)).size)
         assertEquals(0, ExpenseSchedule.occurrences(once, YearMonth.of(2027, 2)).size)
     }
+
+    @Test
+    fun mudarDespesaDoDia31EmMesCurtoNaoEncolheODia() {
+        val rent = Expense(1, "Aluguel", 100, day("2027-01-31"), true)
+        val parts = ExpenseSchedule.startingAt(rent, YearMonth.of(2027, 4))
+        assertEquals(listOf("2027-04-30", "2027-05-31"), parts.map { it.firstDate.toString() })
+        assertEquals(listOf(false, true), parts.map { it.monthly })
+        val ending = rent.copy(endMonth = YearMonth.of(2027, 4))
+        assertEquals(1, ExpenseSchedule.startingAt(ending, YearMonth.of(2027, 4)).size)
+        assertEquals(
+            day("2027-05-31"),
+            ExpenseSchedule.startingAt(rent, YearMonth.of(2027, 5)).single().firstDate,
+        )
+    }
 }

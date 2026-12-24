@@ -22,9 +22,13 @@ perde o controle do que vai pagar nos próximos meses.
 - Interface em português, com telas simples e botões grandes.
 
 ## Etapas
+Marcadas só depois do teste no celular.
+
 - [x] 0. Preparação do repositório
-- [ ] 1. Cartões e compras (aguardando teste no celular)
-- [ ] 2. Previsão das faturas
-- [ ] 3. Estoque
-- [ ] 4. Vendas
-- [ ] 5. Fluxo de caixa completo
+- [ ] 1. Cartões e compras (implementada, aguardando teste no celular)
+- [ ] 2. Previsão das faturas (implementada, aguardando teste no celular)
+- [ ] 3. Estoque (implementada, aguardando teste no celular)
+- [ ] 4. Vendas (implementada, aguardando teste no celular)
+- [ ] 5. Fluxo de caixa completo (implementada, aguardando teste no celular)
+
+Também aguardando teste: início com alertas, backup e restauração, avisos no celular e novo visual.

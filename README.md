@@ -21,15 +21,32 @@ Kotlin + Jetpack Compose · Android 8.0 ou superior · [Requisitos e etapas](doc
 2. No celular, abra **Releases** e baixe o `.apk`.
 3. Se o Bloqueador automático da Samsung impedir, desative só para instalar e religue depois.
 
+## O que o app faz
+
+- **Início:** alertas, faturas a pagar, saldo previsto do mês, estoque baixo e atalho para nova venda.
+- **Vendas:** dinheiro, Pix, débito, crédito e fiado, com baixa no estoque.
+- **Compras:** parceladas no cartão, com entrada no estoque.
+- **Produtos:** quantidade, custo, preço de venda e aviso de estoque baixo.
+- **Caixa:** previsão de 12 meses, faturas e outras despesas.
+- **Ajustes:** backup, restauração e avisos no celular.
+
+## Atualizar sem perder dados
+
+Instale o APK novo **por cima** do app, sem desinstalar. Na primeira abertura o banco é convertido, e uma
+cópia do anterior fica guardada dentro do app. Essa cópia some se o app for desinstalado: faça o backup
+em **Ajustes** e guarde o arquivo fora do celular.
+
 ## Estrutura
 
 ```
 app/src/main/java/com/lucasrech/thebill/
-├── data/       banco de dados e repositórios
-├── domain/     regras de negócio
-├── ui/         telas (home, cards, purchases, stock, sales, cashflow)
-├── backup/     backup e restauração
-└── notifications/  alertas
-docs/           requisitos e etapas
-.github/        automação do APK
+├── data/           local (banco e migração) e repository
+├── domain/         model, repository (contratos), usecase e backup
+├── ui/             nav, theme, common e telas (home, cards, purchases, invoices,
+│                   stock, sales, cashflow, settings)
+├── backup/         salvar e restaurar o banco
+└── notifications/  avisos diários
+app/src/test/       testes das regras de negócio
+docs/               requisitos, plano, arquitetura e design
+.github/            automação do APK
 ```

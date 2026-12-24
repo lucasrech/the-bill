@@ -65,6 +65,10 @@ object AlertScheduler {
 
     /** Agenda a próxima conferência, ou cancela se os avisos estão desligados. Chamar ao abrir o app. */
     fun schedule(context: Context) {
+        schedule(context, skipToday = false)
+    }
+
+    private fun schedule(context: Context, skipToday: Boolean) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val operation = PendingIntent.getBroadcast(
             context,
@@ -77,14 +81,20 @@ object AlertScheduler {
             return
         }
         createChannel(context)
-        val lastRun = preferences(context).getLong(LAST_RUN, Long.MIN_VALUE)
-            .takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
+        val lastRun = if (skipToday) {
+            LocalDate.now()
+        } else {
+            preferences(context).getLong(LAST_RUN, Long.MIN_VALUE)
+                .takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
+        }
         val at = AlertPlan.nextRun(LocalDateTime.now(), lastRun).atZone(ZoneId.systemDefault())
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toInstant().toEpochMilli(), operation)
     }
 
     internal fun check(context: Context) {
         if (!isEnabled(context)) return
+        // Com os avisos bloqueados o dia não conta: ao liberar e abrir o app, confere na hora.
+        var blocked = false
         try {
             createChannel(context)
             if (canNotify(context)) {
@@ -93,32 +103,30 @@ object AlertScheduler {
                 val notified = preferences.getStringSet(NOTIFIED, null).orEmpty()
                 show(context, AlertPlan.pending(alerts, notified))
                 preferences.edit().putStringSet(NOTIFIED, AlertPlan.remember(alerts)).apply()
+            } else {
+                blocked = true
             }
         } catch (e: Exception) {
             Log.e("TheBill", "Falha ao conferir alertas", e)
         } finally {
-            preferences(context).edit().putLong(LAST_RUN, LocalDate.now().toEpochDay()).apply()
-            schedule(context)
+            if (!blocked) preferences(context).edit().putLong(LAST_RUN, LocalDate.now().toEpochDay()).apply()
+            schedule(context, skipToday = true)
         }
     }
 
     private fun evaluate(context: Context, today: LocalDate): List<Alert> {
-        val database = Database(context.applicationContext)
-        try {
-            val payments = SqliteInvoiceRepository(database).payments()
-            val invoices = Invoices.build(SqlitePurchaseRepository(database).purchases(), payments)
-            val settings = SqliteSettingsRepository(database).settings()
-            val expenses = SqliteExpenseRepository(database)
-            val forecast = CashFlow.forecast(
-                today, settings, invoices, payments, SqliteSaleRepository(database).sales(),
-                expenses.expenses(), expenses.payments(),
-            )
-            return Alerts.evaluate(
-                today, settings.alertDays, SqliteCardRepository(database).cards(), invoices, forecast,
-            )
-        } finally {
-            database.close()
-        }
+        val database = Database.get(context)
+        val payments = SqliteInvoiceRepository(database).payments()
+        val invoices = Invoices.build(SqlitePurchaseRepository(database).purchases(), payments)
+        val settings = SqliteSettingsRepository(database).settings()
+        val expenses = SqliteExpenseRepository(database)
+        val forecast = CashFlow.forecast(
+            today, settings, invoices, payments, SqliteSaleRepository(database).sales(),
+            expenses.expenses(), expenses.payments(),
+        )
+        return Alerts.evaluate(
+            today, settings.alertDays, SqliteCardRepository(database).cards(), invoices, forecast,
+        )
     }
 
     private fun createChannel(context: Context) {

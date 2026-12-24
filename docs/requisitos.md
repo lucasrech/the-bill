@@ -23,7 +23,7 @@ perde o controle do que vai pagar nos próximos meses.
 
 ## Etapas
 - [x] 0. Preparação do repositório
-- [ ] 1. Cartões e compras
+- [ ] 1. Cartões e compras (aguardando teste no celular)
 - [ ] 2. Previsão das faturas
 - [ ] 3. Estoque
 - [ ] 4. Vendas

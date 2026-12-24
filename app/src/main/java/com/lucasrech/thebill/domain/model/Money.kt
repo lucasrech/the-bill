@@ -9,6 +9,9 @@ object Money {
         return "${sign}R$ $reais,${(abs % 100).toString().padStart(2, '0')}"
     }
 
+    /** Sem o "R$", para preencher campos de texto. */
+    fun plain(cents: Long): String = format(cents).replace("R$ ", "")
+
     /** Aceita "1234", "1.234,56", "12,5" e "12.50". Retorna null se não for um valor válido. */
     fun parse(text: String): Long? {
         var value = text.replace("R$", "").replace(" ", "")

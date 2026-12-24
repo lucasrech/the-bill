@@ -1,0 +1,88 @@
+package com.lucasrech.thebill.domain.repository
+
+import com.lucasrech.thebill.domain.model.Card
+import com.lucasrech.thebill.domain.model.Expense
+import com.lucasrech.thebill.domain.model.ExpensePayment
+import com.lucasrech.thebill.domain.model.InvoicePayment
+import com.lucasrech.thebill.domain.model.Product
+import com.lucasrech.thebill.domain.model.Purchase
+import com.lucasrech.thebill.domain.model.Sale
+import com.lucasrech.thebill.domain.model.Settings
+import com.lucasrech.thebill.domain.model.StockLevel
+import java.time.LocalDate
+import java.time.YearMonth
+
+interface CardRepository {
+    fun cards(): List<Card>
+    fun saveCard(card: Card)
+
+    /** false se o cartão tem compras. */
+    fun deleteCard(id: Long): Boolean
+}
+
+interface PurchaseRepository {
+    fun purchases(): List<Purchase>
+
+    /**
+     * Item sem productId: acha o produto pelo nome ou cria.
+     * IllegalArgumentException se houver quantidade fracionada em produto "un".
+     */
+    fun addPurchase(purchase: Purchase)
+
+    /**
+     * Substitui itens e parcelas pelos recebidos (ver PurchaseEdits.installments).
+     * Se o nome de um item mudou na tela, envie productId = null.
+     */
+    fun updatePurchase(purchase: Purchase)
+    fun deletePurchase(id: Long)
+}
+
+interface InvoiceRepository {
+    fun payments(): List<InvoicePayment>
+
+    /** Insere ou substitui: amountCents é o total já pago da fatura. */
+    fun pay(payment: InvoicePayment)
+    fun unpay(cardId: Long, invoice: YearMonth)
+}
+
+interface StockRepository {
+    fun levels(): List<StockLevel>
+
+    /**
+     * Cria (id 0) ou atualiza e retorna o id. IllegalArgumentException se o nome for vazio ou duplicado,
+     * ou se a unidade "un" não comportar quantidades fracionadas já registradas.
+     */
+    fun saveProduct(product: Product): Long
+
+    /** [delta] em milésimos, positivo ou negativo. */
+    fun adjust(productId: Long, delta: Long, date: LocalDate, reason: String)
+
+    /** Move compras, vendas e ajustes e apaga [fromId]. IllegalArgumentException se as unidades diferirem. */
+    fun merge(fromId: Long, intoId: Long)
+
+    /** false se há compras ou vendas. */
+    fun deleteProduct(id: Long): Boolean
+}
+
+interface SaleRepository {
+    fun sales(): List<Sale>
+    fun addSale(sale: Sale)
+    fun deleteSale(id: Long)
+    fun setReceived(saleId: Long, number: Int, date: LocalDate?)
+}
+
+interface ExpenseRepository {
+    fun expenses(): List<Expense>
+    fun payments(): List<ExpensePayment>
+    fun save(expense: Expense)
+
+    /** Apaga também os pagamentos. Para só encerrar uma despesa mensal, salve com endMonth. */
+    fun delete(id: Long)
+    fun pay(payment: ExpensePayment)
+    fun unpay(expenseId: Long, month: YearMonth)
+}
+
+interface SettingsRepository {
+    fun settings(): Settings
+    fun save(settings: Settings)
+}

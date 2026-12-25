@@ -1,0 +1,91 @@
+package com.lucasrech.thebill.ui.purchases
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.model.Quantity
+import com.lucasrech.thebill.ui.cards.RouteScaffold
+import com.lucasrech.thebill.ui.common.AmountSummary
+import com.lucasrech.thebill.ui.common.ConfirmDialog
+import com.lucasrech.thebill.ui.common.DangerTextButton
+import com.lucasrech.thebill.ui.common.EmptyState
+import com.lucasrech.thebill.ui.common.FormColumn
+import com.lucasrech.thebill.ui.common.ItemCard
+import com.lucasrech.thebill.ui.common.SecondaryButton
+import com.lucasrech.thebill.ui.common.brazilian
+import com.lucasrech.thebill.ui.nav.AppGraph
+import com.lucasrech.thebill.ui.nav.Navigator
+import com.lucasrech.thebill.ui.nav.Screen
+
+@Composable
+fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navigator) {
+    val purchase = remember(screen, nav.dataVersion) {
+        app.purchases.purchases().firstOrNull { it.id == screen.id }
+    }
+    val cards = remember(screen, nav.dataVersion) { app.cards.cards() }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+
+    RouteScaffold {
+        FormColumn(purchase?.supplier ?: "Compra", onBack = { nav.back() }) {
+            if (purchase == null) {
+                EmptyState("Esta compra não existe mais.")
+                return@FormColumn
+            }
+            val card = cards.firstOrNull { it.id == purchase.cardId }?.nickname.orEmpty()
+            AmountSummary("Total", purchase.totalCents)
+            Text("Cartão $card · ${purchase.date.brazilian()}", style = MaterialTheme.typography.bodyLarge)
+
+            SectionTitle("Produtos")
+            purchase.items.forEach {
+                ItemCard(
+                    title = it.name,
+                    subtitle = "${Quantity.format(it.quantity, it.unit)} × ${Money.format(it.unitCostCents)}",
+                    trailing = Money.format(it.totalCents),
+                )
+            }
+
+            SectionTitle("Parcelas")
+            purchase.installments.forEach {
+                ItemCard(
+                    title = "Parcela ${it.number} de ${purchase.installments.size}",
+                    subtitle = "Fatura de ${it.invoice.brazilian()} · vence ${it.dueDate.brazilian()}",
+                    trailing = Money.format(it.amountCents),
+                )
+            }
+
+            SecondaryButton("Editar compra") { nav.go(Screen.PurchaseEdit(purchase.id)) }
+            DangerTextButton("Excluir compra") { deleting = true }
+        }
+    }
+
+    if (deleting && purchase != null) {
+        val count = purchase.installments.size
+        val parts = if (count == 1) "A parcela também será excluída." else
+            "As $count parcelas também serão excluídas."
+        ConfirmDialog(
+            title = "Excluir a compra de ${purchase.supplier}?",
+            message = "$parts Os produtos saem do estoque.",
+            onConfirm = {
+                deleting = false
+                app.purchases.deletePurchase(purchase.id)
+                nav.dataChanged()
+                nav.back()
+            },
+            onDismiss = { deleting = false },
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+}

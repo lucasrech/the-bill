@@ -11,12 +11,16 @@ data class Card(
     val limitCents: Long,
 )
 
+/** [quantity] em milésimos (ver [Quantity]). [productId] nulo: o repositório acha pelo nome ou cria o produto. */
 data class PurchaseItem(
     val name: String,
-    val quantity: Int,
+    val quantity: Long,
     val unitCostCents: Long,
+    /** Unidade usada quando o item cria um produto novo. */
+    val unit: ProductUnit = ProductUnit.UN,
+    val productId: Long? = null,
 ) {
-    val totalCents: Long get() = quantity * unitCostCents
+    val totalCents: Long get() = Quantity.total(quantity, unitCostCents)
 }
 
 /** Parcela. A fatura é identificada pelo mês em que vence. */

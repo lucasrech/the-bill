@@ -117,12 +117,13 @@ object AlertScheduler {
     private fun evaluate(context: Context, today: LocalDate): List<Alert> {
         val database = Database.get(context)
         val payments = SqliteInvoiceRepository(database).payments()
-        val invoices = Invoices.build(SqlitePurchaseRepository(database).purchases(), payments)
+        val purchases = SqlitePurchaseRepository(database).purchases()
+        val invoices = Invoices.build(purchases, payments)
         val settings = SqliteSettingsRepository(database).settings()
         val expenses = SqliteExpenseRepository(database)
         val forecast = CashFlow.forecast(
             today, settings, invoices, payments, SqliteSaleRepository(database).sales(),
-            expenses.expenses(), expenses.payments(),
+            expenses.expenses(), expenses.payments(), purchases,
         )
         return Alerts.evaluate(
             today, settings.alertDays, SqliteCardRepository(database).cards(), invoices, forecast,

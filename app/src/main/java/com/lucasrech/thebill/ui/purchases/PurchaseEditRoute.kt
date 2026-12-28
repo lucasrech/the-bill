@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lucasrech.thebill.domain.model.Card
+import com.lucasrech.thebill.domain.model.Installment
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Money
 import com.lucasrech.thebill.domain.model.Product
 import com.lucasrech.thebill.domain.model.ProductUnit
@@ -46,7 +48,6 @@ import com.lucasrech.thebill.ui.common.ErrorText
 import com.lucasrech.thebill.ui.common.Field
 import com.lucasrech.thebill.ui.common.FormColumn
 import com.lucasrech.thebill.ui.common.MoneyField
-import com.lucasrech.thebill.ui.common.MonthSelector
 import com.lucasrech.thebill.ui.common.QuantityStepper
 import com.lucasrech.thebill.ui.common.SecondaryButton
 import com.lucasrech.thebill.ui.common.brazilian
@@ -55,7 +56,6 @@ import com.lucasrech.thebill.ui.nav.Navigator
 import com.lucasrech.thebill.ui.nav.Screen
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 
 @Composable
 fun PurchaseEditRoute(screen: Screen.PurchaseEdit, app: AppGraph, nav: Navigator) {
@@ -69,18 +69,12 @@ fun PurchaseEditRoute(screen: Screen.PurchaseEdit, app: AppGraph, nav: Navigator
         screen.id != 0L && old == null -> RouteScaffold {
             FormColumn(title, onBack = { nav.back() }) { EmptyState("Esta compra não existe mais.") }
         }
-        cards.isEmpty() -> RouteScaffold {
-            FormColumn(title, onBack = { nav.back() }) {
-                EmptyState("Antes da primeira compra, cadastre um cartão.", "Cadastrar cartão") {
-                    nav.go(Screen.CardEdit())
-                }
-            }
-        }
         else -> {
             // O cartão da compra registrada por último já vem marcado.
             val lastCard = purchases.maxByOrNull { it.id }?.cardId
-            val defaultCard = cards.firstOrNull { it.id == lastCard } ?: cards.first()
-            PurchaseForm(title, old, defaultCard, cards, products, app, nav)
+            val defaultId = lastCard?.takeIf { id -> id == OTHER_PAYMENT_ID || cards.any { it.id == id } }
+                ?: cards.firstOrNull()?.id ?: OTHER_PAYMENT_ID
+            PurchaseForm(title, old, defaultId, cards, products, app, nav)
         }
     }
 }
@@ -89,7 +83,7 @@ fun PurchaseEditRoute(screen: Screen.PurchaseEdit, app: AppGraph, nav: Navigator
 private fun PurchaseForm(
     title: String,
     old: Purchase?,
-    defaultCard: Card,
+    defaultId: Long,
     cards: List<Card>,
     products: List<Product>,
     app: AppGraph,
@@ -99,7 +93,7 @@ private fun PurchaseForm(
     val oldShift = if (old != null && oldCard != null) PurchaseEdits.invoiceShift(oldCard, old) else 0
     val oldDifferent = old != null && old.totalCents != old.items.sumOf { it.totalCents }
 
-    var cardId by rememberSaveable { mutableStateOf(old?.cardId ?: defaultCard.id) }
+    var cardId by rememberSaveable { mutableStateOf(old?.cardId ?: defaultId) }
     var epochDay by rememberSaveable { mutableStateOf((old?.date ?: LocalDate.now()).toEpochDay()) }
     var supplier by rememberSaveable { mutableStateOf(old?.supplier.orEmpty()) }
     var drafts by rememberSaveable(stateSaver = ItemDraft.saver) {
@@ -135,24 +129,21 @@ private fun PurchaseForm(
     }
     BackHandler(enabled = dirty) { discarding = true }
 
-    val card = cards.firstOrNull { it.id == cardId } ?: defaultCard
+    // Sem cartão = "Outros": uma parcela só, na data da compra.
+    val card = cards.firstOrNull { it.id == cardId }
     val date = LocalDate.ofEpochDay(epochDay)
     val items = drafts.map { it.toItem(products) }
     val itemsTotal = items.filterNotNull().sumOf { it.totalCents }
     val total: Long? = if (charged.isBlank()) itemsTotal else Money.parse(charged)
     val installmentCount = count.toIntOrNull()?.takeIf { it in 1..InvoiceCalculator.MAX_INSTALLMENTS }
-    val computed = InvoiceCalculator.firstInvoice(card, date)
-    val firstInvoice = computed.plusMonths(shift.toLong())
-    val installments =
-        if (total != null && installmentCount != null && total >= installmentCount) {
-            if (old == null) {
-                InvoiceCalculator.installments(card, total, installmentCount, firstInvoice)
-            } else {
-                PurchaseEdits.installments(old, card, date, total, installmentCount, firstInvoice)
-            }
-        } else {
-            emptyList()
-        }
+    val firstInvoice = card?.let { InvoiceCalculator.firstInvoice(it, date).plusMonths(shift.toLong()) }
+    val installments = when {
+        card == null ->
+            if (total != null && total > 0) listOf(Installment(1, YearMonth.from(date), date, total)) else emptyList()
+        firstInvoice == null || total == null || installmentCount == null || total < installmentCount -> emptyList()
+        old == null -> InvoiceCalculator.installments(card, total, installmentCount, firstInvoice)
+        else -> PurchaseEdits.installments(old, card, date, total, installmentCount, firstInvoice)
+    }
 
     val supplierError = if (supplier.isBlank()) "De quem você comprou?" else null
     val totalError = when {
@@ -161,6 +152,7 @@ private fun PurchaseForm(
         else -> null
     }
     val countError = when {
+        card == null -> null
         installmentCount == null -> "Escolha de 1 a ${InvoiceCalculator.MAX_INSTALLMENTS} parcelas."
         total != null && total > 0 && total < installmentCount -> "Parcelas demais para este total."
         else -> null
@@ -200,7 +192,7 @@ private fun PurchaseForm(
         if (done || error != null || total == null) return
         val purchase = Purchase(
             id = old?.id ?: 0,
-            cardId = card.id,
+            cardId = card?.id ?: OTHER_PAYMENT_ID,
             date = date,
             supplier = supplier.trim(),
             totalCents = total,
@@ -226,7 +218,8 @@ private fun PurchaseForm(
     ) {
         FormColumn(title, onBack = { leave() }) {
             BlockTitle("1. Onde e quando")
-            CardPicker(cards, card.id) {
+            Text("Como pagou?", style = MaterialTheme.typography.bodyLarge)
+            CardPicker(cards, card?.id ?: OTHER_PAYMENT_ID) {
                 cardId = it
                 resetShift(it, epochDay)
             }
@@ -280,55 +273,47 @@ private fun PurchaseForm(
             Text("Soma dos produtos: ${Money.format(itemsTotal)}", style = MaterialTheme.typography.titleMedium)
             if (showCharged) {
                 MoneyField(
-                    "Valor no cartão", charged, { charged = it },
+                    "Valor pago", charged, { charged = it },
                     errorText = totalError.takeIf { tried && charged.isNotBlank() },
                     help = "Com juros ou desconto. Vazio usa a soma dos produtos.",
                 )
             } else {
-                TextButton(onClick = { showCharged = true }) { Text("O valor no cartão foi diferente?") }
+                TextButton(onClick = { showCharged = true }) { Text("O valor pago foi diferente?") }
             }
-            QuantityStepper(
-                value = count,
-                onValueChange = { count = it },
-                onDecrease = {
-                    count = ((count.toIntOrNull() ?: 1) - 1).coerceIn(1, InvoiceCalculator.MAX_INSTALLMENTS)
-                        .toString()
-                },
-                onIncrease = {
-                    count = ((count.toIntOrNull() ?: 0) + 1).coerceIn(1, InvoiceCalculator.MAX_INSTALLMENTS)
-                        .toString()
-                },
-                label = "Parcelas",
-                canDecrease = (count.toIntOrNull() ?: 1) > 1,
-            )
-            if (tried) countError?.let { ErrorText(it) }
-
-            Text("Fatura da 1ª parcela", style = MaterialTheme.typography.bodyLarge)
-            MonthSelector(firstInvoice) { month: YearMonth ->
-                shift = ChronoUnit.MONTHS.between(computed, month).toInt().coerceIn(-12, 12)
-            }
-            installments.firstOrNull()?.let { first ->
-                val equal = installments.all { it.amountCents == first.amountCents }
-                val amounts = if (equal) {
-                    "${installments.size}x de ${Money.format(first.amountCents)}"
-                } else {
-                    "${installments.size}x, a 1ª de ${Money.format(first.amountCents)}"
-                }
-                Text(
-                    "$amounts · 1ª vence ${first.dueDate.brazilian()}",
-                    style = MaterialTheme.typography.titleMedium,
+            if (card == null) {
+                Text("Pago de uma vez: sai do saldo em ${date.brazilian()}.")
+            } else {
+                QuantityStepper(
+                    value = count,
+                    onValueChange = { count = it },
+                    onDecrease = {
+                        count = ((count.toIntOrNull() ?: 1) - 1).coerceIn(1, InvoiceCalculator.MAX_INSTALLMENTS)
+                            .toString()
+                    },
+                    onIncrease = {
+                        count = ((count.toIntOrNull() ?: 0) + 1).coerceIn(1, InvoiceCalculator.MAX_INSTALLMENTS)
+                            .toString()
+                    },
+                    label = "Parcelas",
+                    canDecrease = (count.toIntOrNull() ?: 1) > 1,
                 )
+                if (tried) countError?.let { ErrorText(it) }
+
+                // A fatura da 1ª parcela sai do fechamento do cartão; aqui só se informa o resultado.
+                installments.firstOrNull()?.let { first ->
+                    val equal = installments.all { it.amountCents == first.amountCents }
+                    val amounts = if (equal) {
+                        "${installments.size}x de ${Money.format(first.amountCents)}"
+                    } else {
+                        "${installments.size}x, a 1ª de ${Money.format(first.amountCents)}"
+                    }
+                    Text(
+                        "$amounts · 1ª vence ${first.dueDate.brazilian()}",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
         }
-    }
-
-    paidPending?.let { (purchase, changes) ->
-        PaidPurchaseDialog(
-            cents = PaymentImpact.removedCents(changes, payments),
-            onKeep = { paidPending = null; store(purchase, emptyList()) },
-            onUndo = { paidPending = null; store(purchase, changes) },
-            onDismiss = { paidPending = null },
-        )
     }
 
     if (discarding) {

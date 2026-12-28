@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.ui.cards.ListScaffold
 import com.lucasrech.thebill.ui.common.EmptyState
 import com.lucasrech.thebill.ui.common.ItemCard
@@ -34,15 +35,9 @@ fun PurchasesRoute(screen: Screen.Purchases, app: AppGraph, nav: Navigator) {
     val months = purchases.groupBy { YearMonth.from(it.date) }
     val add = { nav.go(Screen.PurchaseEdit()) }
 
-    ListScaffold(if (cards.isEmpty() || purchases.isEmpty()) null else "Nova compra", add) {
+    ListScaffold(if (purchases.isEmpty()) null else "Nova compra", add) {
         ScreenList("Compras") {
-            if (cards.isEmpty()) {
-                item {
-                    EmptyState("Antes da primeira compra, cadastre um cartão.", "Cadastrar cartão") {
-                        nav.go(Screen.CardEdit())
-                    }
-                }
-            } else if (purchases.isEmpty()) {
+            if (purchases.isEmpty()) {
                 item { EmptyState("Nenhuma compra registrada.", "Nova compra", add) }
             }
             months.forEach { (month, list) ->
@@ -54,15 +49,17 @@ fun PurchasesRoute(screen: Screen.Purchases, app: AppGraph, nav: Navigator) {
                     )
                 }
                 items(list, key = { it.id }) { purchase ->
-                    val card = names[purchase.cardId].orEmpty()
+                    val other = purchase.cardId == OTHER_PAYMENT_ID
+                    val card = if (other) "Outros" else names[purchase.cardId].orEmpty()
                     val count = purchase.installments.size
                     val total = Money.format(purchase.totalCents)
                     ItemCard(
                         title = purchase.supplier,
-                        subtitle = "${purchase.date.brazilian()} · $card · ${count}x",
+                        subtitle = "${purchase.date.brazilian()} · $card" + if (other) "" else " · ${count}x",
                         trailing = total,
-                        spoken = "${purchase.supplier}, ${purchase.date.format(spokenDate)}, cartão $card, " +
-                            "$total em $count ${if (count == 1) "vez" else "vezes"}",
+                        spoken = "${purchase.supplier}, ${purchase.date.format(spokenDate)}, " +
+                            if (other) "outro pagamento, $total"
+                            else "cartão $card, $total em $count ${if (count == 1) "vez" else "vezes"}",
                         onClick = { nav.go(Screen.PurchaseDetail(purchase.id)) },
                     )
                 }

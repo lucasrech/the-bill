@@ -5,6 +5,7 @@ import com.lucasrech.thebill.domain.model.ExpensePayment
 import com.lucasrech.thebill.domain.model.Invoice
 import com.lucasrech.thebill.domain.model.InvoicePayment
 import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.PaymentMethod
 import com.lucasrech.thebill.domain.model.Purchase
 import com.lucasrech.thebill.domain.model.Quantity
@@ -26,11 +27,12 @@ data class MonthBalance(
     val expensesPaidCents: Long,
     val purchasesCents: Long,
     val cards: List<CardMonth>,
+    val otherPurchasesCents: Long = 0,
 ) {
     val salesCents: Long get() = salesByMethod.values.sum()
     val grossProfitCents: Long get() = salesCents - costOfSalesCents
     /** Dinheiro que entrou menos o que saiu no mês. */
-    val cashResultCents: Long get() = receivedCents - invoicesPaidCents - expensesPaidCents
+    val cashResultCents: Long get() = receivedCents - invoicesPaidCents - expensesPaidCents - otherPurchasesCents
 }
 
 /** Situação no momento em que o relatório é gerado. */
@@ -42,6 +44,7 @@ data class BalanceReport(val months: List<MonthBalance>, val position: Position,
     val receivedCents: Long get() = months.sumOf { it.receivedCents }
     val invoicesPaidCents: Long get() = months.sumOf { it.invoicesPaidCents }
     val expensesPaidCents: Long get() = months.sumOf { it.expensesPaidCents }
+    val otherPurchasesCents: Long get() = months.sumOf { it.otherPurchasesCents }
     val cashResultCents: Long get() = months.sumOf { it.cashResultCents }
 }
 
@@ -96,7 +99,11 @@ object BalanceReports {
                     .sumOf { it.amountCents },
                 invoicesPaidCents = invoicePayments.filter { it.paidDate.inMonth() }.sumOf { it.amountCents },
                 expensesPaidCents = expensePayments.filter { it.paidDate.inMonth() }.sumOf { it.amountCents },
-                purchasesCents = purchases.filter { it.date.inMonth() }.sumOf { it.totalCents },
+                purchasesCents = purchases.filter { it.cardId != OTHER_PAYMENT_ID && it.date.inMonth() }
+                    .sumOf { it.totalCents },
+                otherPurchasesCents = purchases
+                    .filter { it.cardId == OTHER_PAYMENT_ID && it.date.inMonth() && it.date <= today }
+                    .sumOf { it.totalCents },
                 cards = invoices.filter { it.month == month }
                     .map { CardMonth(names[it.cardId].orEmpty(), it.totalCents, it.openCents) }
                     .sortedBy { it.name },
@@ -127,6 +134,7 @@ object BalanceReports {
         money("Recebido", report.receivedCents)
         money("Faturas de cartão pagas", report.invoicesPaidCents)
         money("Despesas pagas", report.expensesPaidCents)
+        money("Compras fora do cartão", report.otherPurchasesCents)
         money("Saldo do período (entradas menos saídas)", report.cashResultCents)
 
         report.months.forEach { month ->
@@ -140,6 +148,7 @@ object BalanceReports {
             money("Recebido", month.receivedCents)
             money("Faturas pagas", month.invoicesPaidCents)
             money("Despesas pagas", month.expensesPaidCents)
+            money("Compras fora do cartão", month.otherPurchasesCents)
             money("Saldo do mês", month.cashResultCents)
             money("Compras no cartão feitas no mês", month.purchasesCents)
             month.cards.forEach {
@@ -150,7 +159,9 @@ object BalanceReports {
 
         heading("Posição na data do relatório")
         money("Em aberto nos cartões (todas as parcelas)", report.position.cardsOpenCents)
-        money("Fiado a receber", report.position.storeCreditCents)
+        if (report.position.storeCreditCents > 0) {
+            money("Fiado a receber", report.position.storeCreditCents)
+        }
         money("Estoque a preço de custo", report.position.stockCostCents)
     }
 }

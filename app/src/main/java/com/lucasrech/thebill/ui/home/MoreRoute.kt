@@ -9,7 +9,7 @@ import com.lucasrech.thebill.ui.nav.Screen
 @Composable
 internal fun MoreRoute(nav: Navigator) {
     ScreenList("Mais") {
-        item { ItemCard("Vendas", "Registrar vendas e fiado", onClick = { nav.go(Screen.Sales) }) }
+        item { ItemCard("Produtos", "Estoque e preços", onClick = { nav.go(Screen.Stock) }) }
         item { ItemCard("Caixa", "12 meses, faturas e despesas", onClick = { nav.go(Screen.CashFlow) }) }
         item { ItemCard("Relatório de balanço", "Balanço por período em PDF", onClick = { nav.go(Screen.Report) }) }
         item { ItemCard("Cartões", "Cadastrar e editar", onClick = { nav.go(Screen.Cards) }) }

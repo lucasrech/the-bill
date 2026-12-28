@@ -5,6 +5,8 @@ import com.lucasrech.thebill.domain.model.ExpensePayment
 import com.lucasrech.thebill.domain.model.Invoice
 import com.lucasrech.thebill.domain.model.InvoicePayment
 import com.lucasrech.thebill.domain.model.MonthForecast
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
+import com.lucasrech.thebill.domain.model.Purchase
 import com.lucasrech.thebill.domain.model.Sale
 import com.lucasrech.thebill.domain.model.Settings
 import java.time.LocalDate
@@ -26,9 +28,11 @@ object CashFlow {
         payments: List<InvoicePayment>,
         sales: List<Sale>,
         expensePayments: List<ExpensePayment>,
+        purchases: List<Purchase> = emptyList(),
     ): Long =
         if (date != today) informedCents
-        else informedCents - currentBalance(today, Settings(0, today, 0), payments, sales, expensePayments)
+        else informedCents -
+            currentBalance(today, Settings(0, today, 0), payments, sales, expensePayments, purchases)
 
     /** Saldo inicial + realizado entre a data do saldo inicial e hoje. */
     fun currentBalance(
@@ -37,6 +41,7 @@ object CashFlow {
         payments: List<InvoicePayment>,
         sales: List<Sale>,
         expensePayments: List<ExpensePayment>,
+        purchases: List<Purchase> = emptyList(),
     ): Long {
         fun counts(date: LocalDate) = date >= settings.openingDate && date <= today
         val received = sales.flatMap { it.receivables }
@@ -44,7 +49,8 @@ object CashFlow {
             .sumOf { it.amountCents }
         val invoices = payments.filter { counts(it.paidDate) }.sumOf { it.amountCents }
         val expenses = expensePayments.filter { counts(it.paidDate) }.sumOf { it.amountCents }
-        return settings.openingBalanceCents + received - invoices - expenses
+        val outside = purchases.filter { it.cardId == OTHER_PAYMENT_ID && counts(it.date) }.sumOf { it.totalCents }
+        return settings.openingBalanceCents + received - invoices - expenses - outside
     }
 
     /**
@@ -59,6 +65,7 @@ object CashFlow {
         sales: List<Sale>,
         expenses: List<Expense>,
         expensePayments: List<ExpensePayment>,
+        purchases: List<Purchase> = emptyList(),
         months: Int = 12,
     ): List<MonthForecast> {
         val current = YearMonth.from(today)
@@ -85,10 +92,13 @@ object CashFlow {
                 .filter { (month, _) -> expense.id to month !in paid }
                 .map { (_, due) -> maxOf(YearMonth.from(due), current) to expense.amountCents }
         } + expensePayments.filter { it.paidDate > today }
-            .map { YearMonth.from(it.paidDate) to it.amountCents }
+            .map { YearMonth.from(it.paidDate) to it.amountCents } +
+            // Compra fora do cartão com data futura.
+            purchases.filter { it.cardId == OTHER_PAYMENT_ID && it.date > today }
+                .map { YearMonth.from(it.date) to it.totalCents }
         val expensesByMonth = expenseOutflows.groupBy({ it.first }, { it.second })
 
-        var balance = currentBalance(today, settings, payments, sales, expensePayments)
+        var balance = currentBalance(today, settings, payments, sales, expensePayments, purchases)
         return List(months) { index ->
             val month = current.plusMonths(index.toLong())
             val inflow = inflows[month].orEmpty().sum()

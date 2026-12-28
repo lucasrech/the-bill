@@ -38,3 +38,7 @@ Também aguardando teste: início com alertas, backup e restauração, avisos no
 - Calendário mensal e anual com as faturas no dia do vencimento.
 - Barra inferior: Início, Calendário, Compras, Produtos, Mais (Vendas, Caixa, Cartões, Ajustes).
 - Relatório de balanço em PDF, por período mensal, enviado pelo menu de compartilhar do Android.
+- Vendas na barra inferior (Produtos passou para "Mais").
+- Sem venda fiado.
+- Compra pode ser paga por "Outros" (fora do cartão): à vista, na data da compra.
+- A fatura da 1ª parcela é sempre calculada pelo fechamento do cartão.

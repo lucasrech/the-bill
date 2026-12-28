@@ -12,7 +12,7 @@ import java.io.Serializable
 /** Telas da barra inferior. */
 internal val Screen.isRoot: Boolean
     get() = this == Screen.Home || this == Screen.Calendar || this == Screen.Purchases ||
-        this == Screen.Stock || this == Screen.More
+        this == Screen.Sales || this == Screen.More
 
 internal data class Entry(val id: Int, val screen: Screen) : Serializable {
     /**

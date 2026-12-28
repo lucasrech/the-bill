@@ -3,6 +3,9 @@ package com.lucasrech.thebill.domain.model
 import java.time.LocalDate
 import java.time.YearMonth
 
+/** Identificador da compra paga fora do cartão (dinheiro, Pix, boleto...): sai do saldo na data. */
+const val OTHER_PAYMENT_ID = -1L
+
 /** Um pagamento de fatura. Uma fatura pode ter vários (ex.: compra lançada depois de paga). */
 data class InvoicePayment(
     val cardId: Long,

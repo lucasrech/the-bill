@@ -153,6 +153,4 @@ object BalanceReports {
         money("Fiado a receber", report.position.storeCreditCents)
         money("Estoque a preço de custo", report.position.stockCostCents)
     }
-
-    fun isEmail(text: String): Boolean = Regex("[^@\\s,;]+@[^@\\s,;]+\\.[^@\\s,;]+").matches(text.trim())
 }

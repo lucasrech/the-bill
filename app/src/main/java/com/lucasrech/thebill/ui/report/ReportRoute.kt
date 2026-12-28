@@ -9,17 +9,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import com.lucasrech.thebill.domain.report.BalanceReport
 import com.lucasrech.thebill.domain.report.BalanceReports
 import com.lucasrech.thebill.domain.usecase.Invoices
-import com.lucasrech.thebill.report.ReportEmail
+import com.lucasrech.thebill.report.ReportShare
 import com.lucasrech.thebill.report.ReportPdf
 import com.lucasrech.thebill.ui.common.AmountSummary
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.ErrorText
-import com.lucasrech.thebill.ui.common.Field
 import com.lucasrech.thebill.ui.common.FormColumn
 import com.lucasrech.thebill.ui.common.MonthSelector
 import com.lucasrech.thebill.ui.nav.AppGraph
@@ -28,9 +25,6 @@ import com.lucasrech.thebill.ui.nav.Screen
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
-
-private const val PREFS = "relatorio"
-private const val KEY_EMAIL = "email"
 
 private fun load(app: AppGraph, from: YearMonth, to: YearMonth, today: LocalDate): BalanceReport {
     val purchases = app.purchases.purchases()
@@ -47,20 +41,15 @@ private fun load(app: AppGraph, from: YearMonth, to: YearMonth, today: LocalDate
     )
 }
 
-/** Cria o PDF e abre o e-mail. Retorna a mensagem de erro, ou nulo se deu certo. */
-private fun sendReport(context: Context, report: BalanceReport, email: String): String? {
+/** Cria o PDF e abre o compartilhamento. Retorna a mensagem de erro, ou nulo se deu certo. */
+private fun sendReport(context: Context, report: BalanceReport): String? {
     val from = report.months.first().month
     val to = report.months.last().month
-    val period = BalanceReports.period(from, to)
     return try {
-        val file = ReportEmail.file(context, "balanco-$from-a-$to.pdf")
+        val file = ReportShare.file(context, "balanco-$from-a-$to.pdf")
         ReportPdf.write(file, "The Bill · Balanço", BalanceReports.lines(report))
-        val sent = ReportEmail.send(
-            context, file, email,
-            subject = "Balanço: $period",
-            body = "Segue em anexo o relatório de balanço de $period.",
-        )
-        if (sent) null else "Nenhum app de e-mail encontrado no celular."
+        val sent = ReportShare.send(context, file, "Balanço: ${BalanceReports.period(from, to)}")
+        if (sent) null else "Nenhum app para enviar o arquivo foi encontrado."
     } catch (_: IOException) {
         "Não foi possível criar o arquivo. Verifique o espaço livre no celular."
     }
@@ -69,9 +58,7 @@ private fun sendReport(context: Context, report: BalanceReport, email: String): 
 @Composable
 fun ReportRoute(screen: Screen.Report, app: AppGraph, nav: Navigator) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     val today = LocalDate.now()
-    var email by rememberSaveable { mutableStateOf(prefs.getString(KEY_EMAIL, "").orEmpty()) }
     var fromText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var toText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,19 +75,11 @@ fun ReportRoute(screen: Screen.Report, app: AppGraph, nav: Navigator) {
         if (problem == null) load(app, from, to, today) else null
     }
 
-    FormColumn("Relatório por e-mail", onBack = { nav.back() }) {
-        Field(
-            "Seu e-mail",
-            email,
-            { email = it; error = null },
-            keyboard = KeyboardType.Email,
-            help = "Fica salvo neste celular para os próximos envios.",
-            imeAction = ImeAction.Done,
-        )
+    FormColumn("Relatório de balanço", onBack = { nav.back() }) {
         Text("De")
-        MonthSelector(from) { fromText = it.toString() }
+        MonthSelector(from) { fromText = it.toString(); error = null }
         Text("Até")
-        MonthSelector(to) { toText = it.toString() }
+        MonthSelector(to) { toText = it.toString(); error = null }
 
         problem?.let { ErrorText(it) }
         report?.let {
@@ -109,14 +88,7 @@ fun ReportRoute(screen: Screen.Report, app: AppGraph, nav: Navigator) {
         }
         error?.let { ErrorText(it) }
         BigButton("Gerar e enviar") {
-            val current = report ?: return@BigButton
-            if (!BalanceReports.isEmail(email)) {
-                error = "Informe um e-mail válido."
-            } else {
-                prefs.edit().putString(KEY_EMAIL, email.trim()).apply()
-                error = sendReport(context, current, email.trim())
-            }
+            report?.let { error = sendReport(context, it) }
         }
-        Text("Seu app de e-mail abrirá com o PDF anexado. Confira e toque em enviar.")
     }
 }

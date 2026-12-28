@@ -11,7 +11,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BalanceReportTest {
@@ -66,10 +65,8 @@ class BalanceReportTest {
     }
 
     @Test
-    fun recusaPeriodoInvalidoEEmailErrado() {
+    fun recusaPeriodoInvalido() {
         assertThrows(IllegalArgumentException::class.java) { report(jan, jan.minusMonths(1)) }
         assertThrows(IllegalArgumentException::class.java) { report(jan, jan.plusMonths(24)) }
-        assertTrue(BalanceReports.isEmail(" dono@loja.com.br "))
-        assertTrue(!BalanceReports.isEmail("dono@loja"))
     }
 }

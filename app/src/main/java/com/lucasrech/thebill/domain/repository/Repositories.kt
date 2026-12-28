@@ -1,5 +1,6 @@
 package com.lucasrech.thebill.domain.repository
 
+import com.lucasrech.thebill.domain.usecase.PaymentChange
 import com.lucasrech.thebill.domain.model.Card
 import com.lucasrech.thebill.domain.model.Expense
 import com.lucasrech.thebill.domain.model.ExpensePayment
@@ -33,16 +34,16 @@ interface PurchaseRepository {
      * Substitui itens e parcelas pelos recebidos (ver PurchaseEdits.installments).
      * Se o nome de um item mudou na tela, envie productId = null.
      */
-    fun updatePurchase(purchase: Purchase)
-    fun deletePurchase(id: Long)
+    fun updatePurchase(purchase: Purchase, paymentChanges: List<PaymentChange> = emptyList())
+    fun deletePurchase(id: Long, paymentChanges: List<PaymentChange> = emptyList())
 }
 
 interface InvoiceRepository {
     fun payments(): List<InvoicePayment>
 
-    /** Insere ou substitui: amountCents é o total já pago da fatura. */
+    /** Acrescenta um pagamento; amountCents é só o que foi pago desta vez. */
     fun pay(payment: InvoicePayment)
-    fun unpay(cardId: Long, invoice: YearMonth)
+    fun unpay(paymentId: Long)
 }
 
 interface StockRepository {

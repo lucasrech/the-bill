@@ -61,10 +61,18 @@ object BackupFormat {
         "settings" to columns("key value"),
     )
 
+    private val V3: Map<String, Set<String>> = V2 + mapOf(
+        "invoice_payment_entries" to columns("id card_id invoice paid_date amount_cents"),
+    )
+
     private fun columns(names: String): Set<String> = names.split(' ').toSet()
 
     /** Tabelas e colunas que um arquivo da [version] precisa ter. Ao subir a versão do banco, incluir aqui. */
-    fun requiredColumns(version: Int): Map<String, Set<String>> = if (version == 1) V1 else V2
+    fun requiredColumns(version: Int): Map<String, Set<String>> = when (version) {
+        1 -> V1
+        2 -> V2
+        else -> V3
+    }
 
     /** [found] são as colunas existentes em cada tabela do arquivo. */
     fun hasRequiredColumns(version: Int, found: Map<String, Set<String>>): Boolean =

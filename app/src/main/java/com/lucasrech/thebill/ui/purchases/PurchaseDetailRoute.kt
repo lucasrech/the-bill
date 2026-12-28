@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.lucasrech.thebill.domain.model.Money
 import com.lucasrech.thebill.domain.model.Quantity
+import com.lucasrech.thebill.domain.usecase.PaymentChange
+import com.lucasrech.thebill.domain.usecase.PaymentImpact
 import com.lucasrech.thebill.ui.cards.RouteScaffold
 import com.lucasrech.thebill.ui.common.AmountSummary
 import com.lucasrech.thebill.ui.common.ConfirmDialog
@@ -28,9 +30,9 @@ import com.lucasrech.thebill.ui.nav.Screen
 
 @Composable
 fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navigator) {
-    val purchase = remember(screen, nav.dataVersion) {
-        app.purchases.purchases().firstOrNull { it.id == screen.id }
-    }
+    val purchases = remember(screen, nav.dataVersion) { app.purchases.purchases() }
+    val payments = remember(screen, nav.dataVersion) { app.invoices.payments() }
+    val purchase = purchases.firstOrNull { it.id == screen.id }
     val cards = remember(screen, nav.dataVersion) { app.cards.cards() }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
@@ -68,20 +70,31 @@ fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navig
     }
 
     if (deleting && purchase != null) {
-        val count = purchase.installments.size
-        val parts = if (count == 1) "A parcela também será excluída." else
-            "As $count parcelas também serão excluídas."
-        ConfirmDialog(
-            title = "Excluir a compra de ${purchase.supplier}?",
-            message = "$parts Os produtos saem do estoque.",
-            onConfirm = {
-                deleting = false
-                app.purchases.deletePurchase(purchase.id)
-                nav.dataChanged()
-                nav.back()
-            },
-            onDismiss = { deleting = false },
-        )
+        val changes = PaymentImpact.changes(purchases, purchases.filter { it.id != purchase.id }, payments)
+        fun delete(paymentChanges: List<PaymentChange>) {
+            deleting = false
+            app.purchases.deletePurchase(purchase.id, paymentChanges)
+            nav.dataChanged()
+            nav.back()
+        }
+        if (changes.isEmpty()) {
+            val count = purchase.installments.size
+            val parts = if (count == 1) "A parcela também será excluída." else
+                "As $count parcelas também serão excluídas."
+            ConfirmDialog(
+                title = "Excluir a compra de ${purchase.supplier}?",
+                message = "$parts Os produtos saem do estoque.",
+                onConfirm = { delete(emptyList()) },
+                onDismiss = { deleting = false },
+            )
+        } else {
+            PaidPurchaseDialog(
+                cents = PaymentImpact.removedCents(changes, payments),
+                onKeep = { delete(emptyList()) },
+                onUndo = { delete(changes) },
+                onDismiss = { deleting = false },
+            )
+        }
     }
 }
 

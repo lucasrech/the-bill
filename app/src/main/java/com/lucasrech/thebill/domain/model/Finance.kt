@@ -3,7 +3,14 @@ package com.lucasrech.thebill.domain.model
 import java.time.LocalDate
 import java.time.YearMonth
 
-data class InvoicePayment(val cardId: Long, val invoice: YearMonth, val paidDate: LocalDate, val amountCents: Long)
+/** Um pagamento de fatura. Uma fatura pode ter vários (ex.: compra lançada depois de paga). */
+data class InvoicePayment(
+    val cardId: Long,
+    val invoice: YearMonth,
+    val paidDate: LocalDate,
+    val amountCents: Long,
+    val id: Long = 0,
+)
 
 data class Invoice(
     val cardId: Long,

@@ -38,8 +38,9 @@ import java.time.YearMonth
 @Composable
 fun InvoicesRoute(screen: Screen.Invoices, app: AppGraph, nav: Navigator) {
     val cards = remember(screen, nav.dataVersion) { app.cards.cards() }
+    val payments = remember(screen, nav.dataVersion) { app.invoices.payments() }
     val invoices = remember(screen, nav.dataVersion) {
-        Invoices.build(app.purchases.purchases(), app.invoices.payments())
+        Invoices.build(app.purchases.purchases(), payments)
     }
     val alertDays = remember(screen, nav.dataVersion) { app.settings.settings().alertDays }
     val today = LocalDate.now()
@@ -54,6 +55,10 @@ fun InvoicesRoute(screen: Screen.Invoices, app: AppGraph, nav: Navigator) {
     val ofMonth = invoices.filter { it.month == month }
     val overdue = invoices.filter { it.openCents > 0 && it.dueDate < today && it.month != month }
     val byId = cards.associateBy { it.id }
+    // Pagamentos mantidos depois de a compra sair: continuam visíveis para poder desfazer.
+    val alone = payments.filter { payment ->
+        payment.invoice == month && ofMonth.none { it.cardId == payment.cardId }
+    }.groupBy { it.cardId }.toList()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -100,6 +105,14 @@ fun InvoicesRoute(screen: Screen.Invoices, app: AppGraph, nav: Navigator) {
                     onClick = { nav.go(Screen.InvoiceDetail(invoice.cardId, invoice.month.toString())) },
                 )
             }
+        }
+        items(alone, key = { "pago-${it.first}" }) { (cardId, paid) ->
+            ItemCard(
+                title = byId[cardId]?.nickname.orEmpty(),
+                subtitle = "Pagamento sem compras nesta fatura",
+                trailing = Money.format(paid.sumOf { it.amountCents }),
+                onClick = { nav.go(Screen.InvoiceDetail(cardId, month.toString())) },
+            )
         }
         item { SecondaryButton("Meus cartões") { nav.go(Screen.Cards) } }
     }

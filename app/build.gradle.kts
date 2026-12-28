@@ -20,6 +20,7 @@ android {
         targetSdk = 37
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -58,4 +59,11 @@ dependencies {
     implementation(libs.androidx.core)
 
     testImplementation(libs.junit)
+
+    // Testes de tela, rodados num emulador pelo GitHub Actions.
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.junit)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -11,7 +11,8 @@ object Invoices {
      * com vencimentos diferentes no mesmo mês, vale o mais cedo.
      */
     fun build(purchases: List<Purchase>, payments: List<InvoicePayment>): List<Invoice> {
-        val paid = payments.associate { (it.cardId to it.invoice) to it.amountCents }
+        val paid = payments.groupBy { it.cardId to it.invoice }
+            .mapValues { entry -> entry.value.sumOf { it.amountCents } }
         return purchases
             .flatMap { purchase -> purchase.installments.map { purchase.cardId to it } }
             .groupBy({ it.first to it.second.invoice }, { it.second })

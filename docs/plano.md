@@ -1,5 +1,7 @@
 # Plano até a versão final
 
+> Atualização: cada pagamento de fatura é um registro próprio (banco v3). Ao excluir ou alterar uma compra já paga, o usuário escolhe manter ou desfazer o pagamento. Saldo informado hoje é o valor que se tem agora.
+
 Base: `analise-requisitos.md`, `arquitetura.md` e `design.md`. **Onde houver conflito, este arquivo vale.**
 
 ## Decisões finais

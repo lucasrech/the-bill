@@ -22,11 +22,12 @@ class Database private constructor(context: Context) : SQLiteOpenHelper(context,
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) Migrations.from1to2(db)
+        if (oldVersion < 3) Migrations.from2to3(db)
     }
 
     companion object {
         const val NAME = "thebill.db"
-        const val VERSION = 2
+        const val VERSION = 3
 
         @Volatile
         private var instance: Database? = null

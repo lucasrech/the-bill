@@ -40,14 +40,14 @@ fun InvoiceDetailRoute(screen: Screen.InvoiceDetail, app: AppGraph, nav: Navigat
     val alertDays = remember(screen, nav.dataVersion) { app.settings.settings().alertDays }
     val invoice = Invoices.build(purchases, payments)
         .firstOrNull { it.cardId == screen.cardId && it.month == month }
-    val payment = payments.firstOrNull { it.cardId == screen.cardId && it.invoice == month }
+    val ofInvoice = payments.filter { it.cardId == screen.cardId && it.invoice == month }
     val today = LocalDate.now()
 
     // null = usar a data sugerida.
     var chosenDay by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    val undo = {
-        app.invoices.unpay(screen.cardId, month)
+    fun undo(paymentId: Long) {
+        app.invoices.unpay(paymentId)
         nav.dataChanged()
     }
 
@@ -59,7 +59,7 @@ fun InvoiceDetailRoute(screen: Screen.InvoiceDetail, app: AppGraph, nav: Navigat
             )
             if (invoice == null) {
                 EmptyState("Nenhuma parcela nesta fatura.")
-                if (payment != null) SecondaryButton("Desfazer pagamento") { undo() }
+                Payments(ofInvoice) { undo(it) }
                 return@FormColumn
             }
 
@@ -68,23 +68,21 @@ fun InvoiceDetailRoute(screen: Screen.InvoiceDetail, app: AppGraph, nav: Navigat
             Text("Vence ${invoice.dueDate.brazilian()}", style = MaterialTheme.typography.bodyLarge)
             StatusLabel(status, tone)
 
-            if (payment != null) {
-                Text("Pago ${Money.format(payment.amountCents)} em ${payment.paidDate.brazilian()}")
-                // Compra lançada depois do pagamento: mostra a diferença.
-                if (invoice.openCents > 0) {
-                    Text("Falta pagar ${Money.format(invoice.openCents)}", style = MaterialTheme.typography.titleMedium)
-                }
+            // Compra lançada depois do pagamento: mostra a diferença.
+            if (ofInvoice.isNotEmpty() && invoice.openCents > 0) {
+                Text("Falta pagar ${Money.format(invoice.openCents)}", style = MaterialTheme.typography.titleMedium)
             }
             if (invoice.openCents > 0) {
                 val date = chosenDay?.let { LocalDate.ofEpochDay(it) }
                     ?: CashFlow.suggestedPaymentDate(invoice.dueDate, today)
                 DateField("Data do pagamento", date) { chosenDay = it.toEpochDay() }
                 BigButton("Marcar como paga") {
-                    app.invoices.pay(InvoicePayment(screen.cardId, month, date, invoice.totalCents))
+                    app.invoices.pay(InvoicePayment(screen.cardId, month, date, invoice.openCents))
+                    chosenDay = null
                     nav.dataChanged()
                 }
             }
-            if (payment != null) SecondaryButton("Desfazer pagamento") { undo() }
+            Payments(ofInvoice) { undo(it) }
 
             Text("Parcelas", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             purchases.filter { it.cardId == screen.cardId }.forEach { purchase ->
@@ -99,5 +97,13 @@ fun InvoiceDetailRoute(screen: Screen.InvoiceDetail, app: AppGraph, nav: Navigat
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Payments(payments: List<InvoicePayment>, onUndo: (Long) -> Unit) {
+    payments.forEach { payment ->
+        Text("Pago ${Money.format(payment.amountCents)} em ${payment.paidDate.brazilian()}")
+        SecondaryButton("Desfazer pagamento de ${Money.format(payment.amountCents)}") { onUndo(payment.id) }
     }
 }

@@ -14,6 +14,22 @@ object CashFlow {
     /** Data sugerida ao marcar como pago: o vencimento se já passou, senão hoje. */
     fun suggestedPaymentDate(dueDate: LocalDate, today: LocalDate): LocalDate = minOf(dueDate, today)
 
+    /**
+     * Saldo a gravar quando o usuário informa [informedCents] na data [date]. Para hoje, o valor é o que
+     * ele tem agora, então o que já foi lançado hoje é descontado para não contar duas vezes. Para um dia
+     * anterior, o valor é o do começo daquele dia.
+     */
+    fun openingFor(
+        informedCents: Long,
+        date: LocalDate,
+        today: LocalDate,
+        payments: List<InvoicePayment>,
+        sales: List<Sale>,
+        expensePayments: List<ExpensePayment>,
+    ): Long =
+        if (date != today) informedCents
+        else informedCents - currentBalance(today, Settings(0, today, 0), payments, sales, expensePayments)
+
     /** Saldo inicial + realizado entre a data do saldo inicial e hoje. */
     fun currentBalance(
         today: LocalDate,

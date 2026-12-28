@@ -13,6 +13,10 @@ internal object Migrations {
         linkItemsToProducts(db)
     }
 
+    fun from2to3(db: SQLiteDatabase) {
+        Schema.MIGRATE_2_3.forEach(db::execSQL)
+    }
+
     private fun linkItemsToProducts(db: SQLiteDatabase) {
         val items = db.rawQuery(
             """SELECT i.id, i.purchase_id, p.date, i.name, i.unit_cost_cents

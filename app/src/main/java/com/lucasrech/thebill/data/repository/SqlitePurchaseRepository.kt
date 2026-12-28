@@ -10,6 +10,7 @@ import com.lucasrech.thebill.domain.model.Purchase
 import com.lucasrech.thebill.domain.model.PurchaseItem
 import com.lucasrech.thebill.domain.model.Quantity
 import com.lucasrech.thebill.domain.repository.PurchaseRepository
+import com.lucasrech.thebill.domain.usecase.PaymentChange
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -55,7 +56,7 @@ class SqlitePurchaseRepository(private val database: Database) : PurchaseReposit
         }
     }
 
-    override fun updatePurchase(purchase: Purchase) {
+    override fun updatePurchase(purchase: Purchase, paymentChanges: List<PaymentChange>) {
         database.transaction { db ->
             val args = arrayOf(purchase.id.toString())
             require(db.update("purchases", purchase.values(), "id = ?", args) == 1) { "Compra não encontrada" }
@@ -64,14 +65,28 @@ class SqlitePurchaseRepository(private val database: Database) : PurchaseReposit
             db.delete("installments", "purchase_id = ?", args)
             val after = insertParts(db, purchase.id, purchase)
             (before + after).forEach(db::refreshCost)
+            apply(db, paymentChanges)
         }
     }
 
-    override fun deletePurchase(id: Long) {
+    override fun deletePurchase(id: Long, paymentChanges: List<PaymentChange>) {
         database.transaction { db ->
             val products = productIds(id)
             db.delete("purchases", "id = ?", arrayOf(id.toString()))
             products.forEach(db::refreshCost)
+            apply(db, paymentChanges)
+        }
+    }
+
+    private fun apply(db: SQLiteDatabase, changes: List<PaymentChange>) {
+        changes.forEach { change ->
+            val args = arrayOf(change.paymentId.toString())
+            if (change.newAmountCents <= 0) {
+                db.delete("invoice_payment_entries", "id = ?", args)
+            } else {
+                val values = ContentValues().apply { put("amount_cents", change.newAmountCents) }
+                db.update("invoice_payment_entries", values, "id = ?", args)
+            }
         }
     }
 

@@ -31,6 +31,8 @@ import com.lucasrech.thebill.domain.model.ProductUnit
 import com.lucasrech.thebill.domain.model.Purchase
 import com.lucasrech.thebill.domain.model.Quantity
 import com.lucasrech.thebill.domain.usecase.InvoiceCalculator
+import com.lucasrech.thebill.domain.usecase.PaymentChange
+import com.lucasrech.thebill.domain.usecase.PaymentImpact
 import com.lucasrech.thebill.domain.usecase.ProductName
 import com.lucasrech.thebill.domain.usecase.PurchaseEdits
 import com.lucasrech.thebill.ui.cards.RouteScaffold
@@ -118,6 +120,9 @@ private fun PurchaseForm(
     var tried by rememberSaveable { mutableStateOf(false) }
     var failure by rememberSaveable { mutableStateOf<String?>(null) }
     var discarding by rememberSaveable { mutableStateOf(false) }
+    // Compra esperando a decisão sobre o pagamento já marcado.
+    var paidPending by remember { mutableStateOf<Pair<Purchase, List<PaymentChange>>?>(null) }
+    val payments = remember(nav.dataVersion) { app.invoices.payments() }
     var done by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -174,6 +179,21 @@ private fun PurchaseForm(
         shift = if (old != null && newCard == old.cardId && newDay == old.date.toEpochDay()) oldShift else 0
     }
 
+    fun store(purchase: Purchase, paymentChanges: List<PaymentChange>) {
+        try {
+            if (old == null) app.purchases.addPurchase(purchase)
+            else app.purchases.updatePurchase(purchase, paymentChanges)
+            done = true
+            Toast.makeText(context, "Compra salva. Estoque atualizado.", Toast.LENGTH_LONG).show()
+            nav.dataChanged()
+            nav.back()
+        } catch (e: IllegalArgumentException) {
+            failure = e.message ?: "Não foi possível salvar. Tente de novo."
+        } catch (e: Exception) {
+            failure = "Não foi possível salvar. Tente de novo."
+        }
+    }
+
     fun save() {
         tried = true
         failure = null
@@ -187,17 +207,12 @@ private fun PurchaseForm(
             items = items.filterNotNull(),
             installments = installments,
         )
-        try {
-            if (old == null) app.purchases.addPurchase(purchase) else app.purchases.updatePurchase(purchase)
-            done = true
-            Toast.makeText(context, "Compra salva. Estoque atualizado.", Toast.LENGTH_LONG).show()
-            nav.dataChanged()
-            nav.back()
-        } catch (e: IllegalArgumentException) {
-            failure = e.message ?: "Não foi possível salvar. Tente de novo."
-        } catch (e: Exception) {
-            failure = "Não foi possível salvar. Tente de novo."
+        val changes = if (old == null) emptyList() else
+            run {
+            val all = app.purchases.purchases()
+            PaymentImpact.changes(all, all.map { if (it.id == old.id) purchase else it }, payments)
         }
+        if (changes.isEmpty()) store(purchase, emptyList()) else paidPending = purchase to changes
     }
 
     RouteScaffold(
@@ -305,6 +320,15 @@ private fun PurchaseForm(
                 )
             }
         }
+    }
+
+    paidPending?.let { (purchase, changes) ->
+        PaidPurchaseDialog(
+            cents = PaymentImpact.removedCents(changes, payments),
+            onKeep = { paidPending = null; store(purchase, emptyList()) },
+            onUndo = { paidPending = null; store(purchase, changes) },
+            onDismiss = { paidPending = null },
+        )
     }
 
     if (discarding) {

@@ -100,6 +100,18 @@ internal object Schema {
         """INSERT INTO settings(key, value) VALUES('alert_days', 3)""",
     )
 
+    /** Vários pagamentos por fatura. A tabela antiga é mantida: nada é apagado. */
+    val MIGRATE_2_3: List<String> = listOf(
+        """CREATE TABLE invoice_payment_entries(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+            invoice TEXT NOT NULL,
+            paid_date INTEGER NOT NULL,
+            amount_cents INTEGER NOT NULL)""",
+        """INSERT INTO invoice_payment_entries(card_id, invoice, paid_date, amount_cents)
+            SELECT card_id, invoice, paid_date, amount_cents FROM invoice_payments""",
+    )
+
     /** O parâmetro é o dia da migração (epochDay). */
     const val INSERT_OPENING_DATE = """INSERT INTO settings(key, value) VALUES('opening_balance_date', ?)"""
 }

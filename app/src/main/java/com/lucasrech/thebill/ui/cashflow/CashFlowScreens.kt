@@ -101,6 +101,8 @@ private class ForecastData(
     val months: List<MonthForecast>,
     val cardNames: Map<Long, String>,
     val empty: Boolean,
+    /** Converte o valor informado no saldo do começo do dia escolhido. */
+    val openingFor: (Long, LocalDate) -> Long,
 )
 
 private fun loadForecast(app: AppGraph, today: LocalDate): ForecastData {
@@ -118,6 +120,7 @@ private fun loadForecast(app: AppGraph, today: LocalDate): ForecastData {
         ),
         cardNames = app.cards.cards().associate { it.id to it.nickname },
         empty = purchases.isEmpty() && sales.isEmpty() && expenses.isEmpty(),
+        openingFor = { cents, date -> CashFlow.openingFor(cents, date, today, payments, sales, expensePayments) },
     )
 }
 
@@ -139,8 +142,8 @@ private fun ForecastTab(app: AppGraph, nav: Navigator, onExpenses: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AmountSummary("Saldo hoje", data.balance, if (data.balance < 0) Tone.DANGER else Tone.NEUTRAL)
                 Text(
-                    "Saldo informado: ${Money.format(data.settings.openingBalanceCents)} em " +
-                        data.settings.openingDate.brazilian(),
+                    "Saldo no começo de ${data.settings.openingDate.brazilian()}: " +
+                        Money.format(data.settings.openingBalanceCents),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 SecondaryButton("Informar saldo", onClick = { informing = true })
@@ -183,6 +186,8 @@ private fun ForecastTab(app: AppGraph, nav: Navigator, onExpenses: () -> Unit) {
     if (informing) {
         OpeningBalanceDialog(
             settings = data.settings,
+            balance = data.balance,
+            openingFor = data.openingFor,
             onSave = {
                 app.settings.save(it)
                 informing = false
@@ -250,10 +255,16 @@ private fun MonthCard(
 }
 
 @Composable
-private fun OpeningBalanceDialog(settings: Settings, onSave: (Settings) -> Unit, onDismiss: () -> Unit) {
-    val current = settings.openingBalanceCents
-    var text by rememberSaveable { mutableStateOf(if (current == 0L) "" else Money.plain(abs(current))) }
-    var owing by rememberSaveable { mutableStateOf(current < 0) }
+private fun OpeningBalanceDialog(
+    settings: Settings,
+    balance: Long,
+    openingFor: (Long, LocalDate) -> Long,
+    onSave: (Settings) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Começa vazio: salvar sem digitar nada não pode mudar o saldo.
+    var text by rememberSaveable { mutableStateOf("") }
+    var owing by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var error by rememberSaveable { mutableStateOf("") }
 
@@ -262,7 +273,11 @@ private fun OpeningBalanceDialog(settings: Settings, onSave: (Settings) -> Unit,
         title = { Text("Informar saldo") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Quanto você tinha no começo do dia escolhido. O que entrar e sair a partir dele é somado sozinho.")
+                Text("Saldo calculado hoje: ${Money.format(balance)}. Preencha só se o valor real for diferente.")
+                Text(
+                    if (date == LocalDate.now()) "Informe quanto você tem agora."
+                    else "Informe quanto você tinha no começo desse dia.",
+                )
                 ChoiceChips(listOf("Tenho em caixa", "Estou devendo"), if (owing) 1 else 0) { owing = it == 1 }
                 MoneyField("Valor", text, { text = it; error = "" })
                 DateField("Data", date) { date = it; error = "" }
@@ -276,7 +291,10 @@ private fun OpeningBalanceDialog(settings: Settings, onSave: (Settings) -> Unit,
                     cents == null -> error = "Digite um valor, como 25,90."
                     date > LocalDate.now() -> error = "Escolha hoje ou um dia anterior."
                     else -> onSave(
-                        settings.copy(openingBalanceCents = if (owing) -cents else cents, openingDate = date),
+                        settings.copy(
+                            openingBalanceCents = openingFor(if (owing) -cents else cents, date),
+                            openingDate = date,
+                        ),
                     )
                 }
             }) { Text("Salvar saldo") }

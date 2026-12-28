@@ -1,5 +1,7 @@
 package com.lucasrech.thebill.ui.stock
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,12 +41,15 @@ internal fun ListWithAction(
     } else {
         Box(Modifier.fillMaxSize()) {
             ScreenList(title, onBack = onBack, content = content)
+            // Texto como conteúdo: a variante com `text =` não o expõe para o leitor de tela.
             ExtendedFloatingActionButton(
-                text = { Text(action) },
-                icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
                 onClick = onAction,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            )
+            ) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(action)
+            }
         }
     }
 }

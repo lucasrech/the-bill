@@ -32,3 +32,8 @@ Marcadas só depois do teste no celular.
 - [ ] 5. Fluxo de caixa completo (implementada, aguardando teste no celular)
 
 Também aguardando teste: início com alertas, backup e restauração, avisos no celular e novo visual.
+
+## Ajustes pedidos (foco: cartões)
+- Início é um painel só dos cartões; avisos podem ser ocultados (X ou deslizar).
+- Calendário mensal e anual com as faturas no dia do vencimento.
+- Barra inferior: Início, Calendário, Compras, Produtos, Mais (Vendas, Caixa, Cartões, Ajustes).

@@ -209,7 +209,12 @@ fun StatusLabel(text: String, tone: Tone) {
 
 /** Aviso em destaque; o bloco inteiro é tocável quando há [onClick]. */
 @Composable
-fun AlertBanner(text: String, tone: Tone = Tone.WARNING, onClick: (() -> Unit)? = null) {
+fun AlertBanner(
+    text: String,
+    tone: Tone = Tone.WARNING,
+    onDismiss: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
     val (container, content) = tone.containerColors()
     val shape = RoundedCornerShape(16.dp)
     val click = if (onClick == null) Modifier.semantics(mergeDescendants = true) {}
@@ -227,7 +232,11 @@ fun AlertBanner(text: String, tone: Tone = Tone.WARNING, onClick: (() -> Unit)? 
         ) {
             tone.icon()?.let { Icon(painterResource(it), contentDescription = null) }
             Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (onClick != null) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            if (onDismiss != null) {
+                AppIconButton(R.drawable.ic_close, "Ocultar aviso", onDismiss)
+            } else if (onClick != null) {
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            }
         }
     }
 }

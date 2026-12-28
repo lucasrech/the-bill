@@ -52,7 +52,7 @@ fun SalesRoute(screen: Screen.Sales, app: AppGraph, nav: Navigator) {
         .sortedBy { it.part.dueDate }
     val byCustomer = debts.groupBy { ProductName.key(it.sale.customer) }.values.toList()
 
-    ListWithAction("Vendas", "Nova venda", { nav.go(Screen.SaleNew) }) {
+    ListWithAction("Vendas", "Nova venda", { nav.go(Screen.SaleNew) }, onBack = { nav.back() }) {
         val just = sales.firstOrNull { it.id == justId }
         if (just != null) {
             item {

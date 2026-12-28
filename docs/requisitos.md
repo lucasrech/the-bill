@@ -37,3 +37,4 @@ Também aguardando teste: início com alertas, backup e restauração, avisos no
 - Início é um painel só dos cartões; avisos podem ser ocultados (X ou deslizar).
 - Calendário mensal e anual com as faturas no dia do vencimento.
 - Barra inferior: Início, Calendário, Compras, Produtos, Mais (Vendas, Caixa, Cartões, Ajustes).
+- Relatório de balanço em PDF, por período mensal, enviado pelo app de e-mail do celular.

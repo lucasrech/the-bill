@@ -11,6 +11,7 @@ sealed interface Screen : Serializable {
     data object CashFlow : Screen
     data object Calendar : Screen
     data object More : Screen
+    data object Report : Screen
 
     data object Cards : Screen
     data class CardEdit(val id: Long = 0) : Screen

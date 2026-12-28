@@ -40,6 +40,7 @@ import com.lucasrech.thebill.ui.nav.Screen
 import com.lucasrech.thebill.ui.purchases.PurchaseDetailRoute
 import com.lucasrech.thebill.ui.purchases.PurchaseEditRoute
 import com.lucasrech.thebill.ui.purchases.PurchasesRoute
+import com.lucasrech.thebill.ui.report.ReportRoute
 import com.lucasrech.thebill.ui.sales.SaleDetailRoute
 import com.lucasrech.thebill.ui.sales.SaleNewRoute
 import com.lucasrech.thebill.ui.sales.SalesRoute
@@ -101,6 +102,7 @@ private fun Content(screen: Screen, app: AppGraph, nav: Navigator, backup: Backu
         is Screen.Home -> HomeRoute(screen, app, nav, backup)
         is Screen.Calendar -> CalendarRoute(screen, app, nav)
         is Screen.More -> MoreRoute(nav)
+        is Screen.Report -> ReportRoute(screen, app, nav)
         is Screen.Sales -> Box(Modifier.fillMaxSize().navigationBarsPadding()) { SalesRoute(screen, app, nav) }
         is Screen.Purchases -> PurchasesRoute(screen, app, nav)
         is Screen.Stock -> StockRoute(screen, app, nav)

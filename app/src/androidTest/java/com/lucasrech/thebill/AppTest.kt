@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -82,9 +83,15 @@ class AppTest {
 
     private fun tap(text: String) {
         ui.waitForIdle()
-        val matcher = hasText(text) and hasClickAction()
+        var matcher = hasText(text) and hasClickAction()
         if (ui.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
-            ui.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+            // Itens de lista podem ter só a descrição falada no lugar do texto.
+            val spoken = hasContentDescription(text, substring = true) and hasClickAction()
+            if (ui.onAllNodes(spoken).fetchSemanticsNodes().isEmpty()) {
+                ui.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+            } else {
+                matcher = spoken
+            }
         }
         val node = ui.onNode(matcher)
         try {

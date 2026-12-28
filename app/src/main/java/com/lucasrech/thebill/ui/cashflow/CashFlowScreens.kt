@@ -74,7 +74,7 @@ private val tabs = listOf("12 meses", "Faturas", "Despesas")
 fun CashFlowRoute(screen: Screen.CashFlow, app: AppGraph, nav: Navigator) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
-        AppTopBar("Caixa", Modifier.padding(horizontal = 16.dp))
+        AppTopBar("Caixa", Modifier.padding(horizontal = 16.dp), onBack = { nav.back() })
         PrimaryTabRow(selectedTabIndex = tab) {
             tabs.forEachIndexed { index, label ->
                 Tab(selected = tab == index, onClick = { tab = index }) {

@@ -4,84 +4,86 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lucasrech.thebill.R
 import com.lucasrech.thebill.backup.BackupManager
 import com.lucasrech.thebill.domain.model.Alert
-import com.lucasrech.thebill.domain.model.Invoice
 import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.usecase.AlertDismissal
 import com.lucasrech.thebill.domain.usecase.Alerts
+import com.lucasrech.thebill.domain.usecase.CardOverview
+import com.lucasrech.thebill.domain.usecase.CardSummary
 import com.lucasrech.thebill.domain.usecase.CashFlow
 import com.lucasrech.thebill.domain.usecase.Invoices
-import com.lucasrech.thebill.ui.common.AlertBanner
 import com.lucasrech.thebill.ui.common.AmountSummary
 import com.lucasrech.thebill.ui.common.AppIconButton
 import com.lucasrech.thebill.ui.common.AppTopBar
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.BottomActionBar
+import com.lucasrech.thebill.ui.common.EmptyState
 import com.lucasrech.thebill.ui.common.SecondaryButton
 import com.lucasrech.thebill.ui.common.SectionCard
+import com.lucasrech.thebill.ui.common.StatusLabel
 import com.lucasrech.thebill.ui.common.Tone
 import com.lucasrech.thebill.ui.common.brazilian
-import com.lucasrech.thebill.ui.common.ptBr
+import com.lucasrech.thebill.ui.invoices.invoiceStatus
 import com.lucasrech.thebill.ui.nav.AppGraph
 import com.lucasrech.thebill.ui.nav.Navigator
 import com.lucasrech.thebill.ui.nav.Screen
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
 
-private const val MAX_ALERTS = 3
 private const val BACKUP_AFTER_DAYS = 30L
 
-private class HomeData(
+private class Dashboard(
     val alerts: List<Alert>,
-    /** Próximo mês (a partir deste) com fatura em aberto; nulo se não há. */
-    val payMonth: YearMonth?,
-    val payInvoices: List<Invoice>,
-    val cardNames: Map<Long, String>,
-    /** Saldo previsto no fim deste mês. */
-    val monthEndBalance: Long,
-    val lowStock: Int,
-    val needsBackup: Boolean,
-    val lastBackup: LocalDate?,
+    val cards: List<CardSummary>,
+    val months: List<Pair<YearMonth, Long>>,
+    val openCents: Long,
+    val alertDays: Int,
+    /** Texto do lembrete de backup; nulo se não precisa. */
+    val backupText: String?,
 )
 
-private fun load(app: AppGraph, backup: BackupManager, today: LocalDate): HomeData {
+private fun load(app: AppGraph, backup: BackupManager, today: LocalDate): Dashboard {
     val cards = app.cards.cards()
-    val purchases = app.purchases.purchases()
     val payments = app.invoices.payments()
-    val invoices = Invoices.build(purchases, payments)
+    val invoices = Invoices.build(app.purchases.purchases(), payments)
     val settings = app.settings.settings()
-    val sales = app.sales.sales()
-    val expenses = app.expenses.expenses()
     val forecast = CashFlow.forecast(
-        today, settings, invoices, payments, sales, expenses, app.expenses.payments(),
+        today, settings, invoices, payments, app.sales.sales(), app.expenses.expenses(), app.expenses.payments(),
     )
-    val open = invoices.filter { it.openCents > 0 }
-    val payMonth = open.map { it.month }.filter { it >= YearMonth.from(today) }.minOrNull()
-    val levels = app.stock.levels()
-    val lastBackup = backup.lastBackup()
-    val hasData = cards.isNotEmpty() || levels.isNotEmpty() || sales.isNotEmpty() || expenses.isNotEmpty()
-    return HomeData(
+    val last = backup.lastBackup()
+    val needsBackup = cards.isNotEmpty() && (last == null || last.plusDays(BACKUP_AFTER_DAYS) < today)
+    return Dashboard(
         alerts = Alerts.evaluate(today, settings.alertDays, cards, invoices, forecast),
-        payMonth = payMonth,
-        payInvoices = open.filter { it.month == payMonth },
-        cardNames = cards.associate { it.id to it.nickname },
-        monthEndBalance = forecast.first().endBalanceCents,
-        lowStock = levels.count { it.low },
-        needsBackup = hasData && (lastBackup == null || lastBackup.plusDays(BACKUP_AFTER_DAYS) < today),
-        lastBackup = lastBackup,
+        cards = CardOverview.summaries(cards, invoices, today),
+        months = CardOverview.openByMonth(invoices, YearMonth.from(today)),
+        openCents = invoices.sumOf { it.openCents },
+        alertDays = settings.alertDays,
+        backupText = when {
+            !needsBackup -> null
+            last == null -> "Você nunca fez backup. Toque para salvar."
+            else -> "Último backup em ${last.brazilian()}. Toque para salvar."
+        },
     )
 }
 
@@ -92,88 +94,131 @@ private fun Alert.target(): Screen {
     return Screen.InvoiceDetail(parts[1].toLong(), parts[2])
 }
 
+/** Painel dos cartões. */
 @Composable
 fun HomeRoute(screen: Screen.Home, app: AppGraph, nav: Navigator, backup: BackupManager) {
     val today = LocalDate.now()
     val data = remember(screen, nav.dataVersion, today) { load(app, backup, today) }
+    val context = LocalContext.current
+    val store = remember { DismissedAlerts(context) }
+    var dismissed by remember { mutableStateOf(store.all()) }
+    fun dismiss(id: String) {
+        store.add(id)
+        dismissed = store.all()
+    }
+
+    val alerts = AlertDismissal.visible(data.alerts, dismissed)
+    // O lembrete de backup ocultado volta no mês seguinte.
+    val backupId = "backup|${YearMonth.from(today)}"
+    val showBackup = data.backupText != null && backupId !in dismissed
+    val hidden = (data.alerts.size - alerts.size) + if (data.backupText != null && !showBackup) 1 else 0
 
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppTopBar("The Bill", action = {
+            AppTopBar("Meus cartões", action = {
                 AppIconButton(R.drawable.ic_settings, "Ajustes", { nav.go(Screen.Settings) })
             })
 
-            data.alerts.take(MAX_ALERTS).forEach { alert ->
-                val tone = if (alert.kind == Alert.Kind.INVOICE_DUE) Tone.WARNING else Tone.DANGER
-                AlertBanner("${alert.title} · ${alert.message}", tone) { nav.go(alert.target()) }
+            alerts.forEach { alert ->
+                key(AlertDismissal.id(alert)) {
+                    val tone = if (alert.kind == Alert.Kind.INVOICE_DUE) Tone.WARNING else Tone.DANGER
+                    DismissibleAlert(
+                        text = "${alert.title} · ${alert.message}",
+                        tone = tone,
+                        onDismiss = { dismiss(AlertDismissal.id(alert)) },
+                        onClick = { nav.go(alert.target()) },
+                    )
+                }
             }
-            val more = data.alerts.size - MAX_ALERTS
-            if (more > 0) {
-                SecondaryButton(if (more == 1) "Ver mais 1 alerta" else "Ver mais $more alertas") {
-                    // As faturas vêm primeiro na lista; o que sobra diz para onde ir.
-                    val next = data.alerts[MAX_ALERTS]
-                    nav.go(if (next.kind == Alert.Kind.NEGATIVE_MONTH) Screen.CashFlow else Screen.Invoices)
+            if (showBackup) {
+                key(backupId) {
+                    DismissibleAlert(
+                        text = data.backupText.orEmpty(),
+                        tone = Tone.WARNING,
+                        onDismiss = { dismiss(backupId) },
+                        onClick = { nav.go(Screen.Settings) },
+                    )
+                }
+            }
+            if (hidden > 0) {
+                val text = if (hidden == 1) "Mostrar 1 aviso oculto" else "Mostrar $hidden avisos ocultos"
+                SecondaryButton(text) {
+                    store.clear()
+                    dismissed = emptySet()
                 }
             }
 
-            ToPay(data, today, nav)
-
-            val negative = data.monthEndBalance < 0
-            AmountSummary(
-                "Saldo previsto no fim do mês · ${if (negative) "Negativo" else "Positivo"}",
-                data.monthEndBalance,
-                if (negative) Tone.DANGER else Tone.OK,
-            )
-
-            if (data.lowStock > 0) {
-                val text = if (data.lowStock == 1) "1 produto" else "${data.lowStock} produtos"
-                AlertBanner("Estoque baixo: $text") { nav.go(Screen.Stock) }
+            if (data.cards.isEmpty()) {
+                EmptyState("Cadastre seu primeiro cartão para acompanhar as faturas.", "Novo cartão") {
+                    nav.go(Screen.CardEdit())
+                }
+            } else {
+                AmountSummary("Em aberto nos cartões", data.openCents)
+                data.cards.forEach { CardPanel(it, data.alertDays, today, nav) }
+                NextMonths(data.months)
+                SecondaryButton("Ver faturas") { nav.go(Screen.Invoices) }
+                SecondaryButton("Gerenciar cartões") { nav.go(Screen.Cards) }
             }
-            if (data.needsBackup) {
-                val text = data.lastBackup?.let { "Último backup em ${it.brazilian()}" }
-                    ?: "Você nunca fez backup"
-                AlertBanner("$text. Toque para salvar.") { nav.go(Screen.Settings) }
-            }
-
-            SecondaryButton("Meus cartões") { nav.go(Screen.Cards) }
-            SecondaryButton("Ajustes e backup") { nav.go(Screen.Settings) }
         }
-        BottomActionBar {
-            BigButton("Nova venda") {
-                // Passa por Vendas: ao concluir, volta à lista, que oferece "Desfazer".
-                nav.go(Screen.Sales)
-                nav.go(Screen.SaleNew)
+        if (data.cards.isNotEmpty()) {
+            BottomActionBar { BigButton("Nova compra") { nav.go(Screen.PurchaseEdit()) } }
+        }
+    }
+}
+
+@Composable
+private fun CardPanel(summary: CardSummary, alertDays: Int, today: LocalDate, nav: Navigator) {
+    val card = summary.card
+    SectionCard {
+        Title(card.nickname)
+
+        val invoice = summary.nextInvoice
+        if (invoice == null) {
+            Text("Nada em aberto.")
+        } else {
+            val (status, tone) = invoiceStatus(invoice, card, today, alertDays)
+            Text(Money.format(invoice.openCents), style = MaterialTheme.typography.headlineMedium)
+            Text("Vence ${invoice.dueDate.brazilian()}")
+            StatusLabel(status, tone)
+        }
+
+        val used = if (card.limitCents > 0) summary.usedCents.toFloat() / card.limitCents else 0f
+        LinearProgressIndicator(
+            progress = { used.coerceIn(0f, 1f) },
+            // O texto abaixo já diz o mesmo para o TalkBack.
+            modifier = Modifier.fillMaxWidth().height(8.dp).clearAndSetSemantics {},
+            color = if (used > 0.8f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
+        Text("Usado ${Money.format(summary.usedCents)} de ${Money.format(card.limitCents)}")
+        Text("Disponível ${Money.format(summary.availableCents)}")
+
+        val days = if (summary.daysToClosing == 1L) "amanhã" else "em ${summary.daysToClosing} dias"
+        Text("Fecha $days (${summary.nextClosing.brazilian()})")
+        Text("Comprando hoje, paga em ${summary.buyingTodayDue.brazilian()}")
+
+        if (invoice != null) {
+            SecondaryButton("Ver fatura de ${card.nickname}") {
+                nav.go(Screen.InvoiceDetail(card.id, invoice.month.toString()))
             }
         }
     }
 }
 
 @Composable
-private fun ToPay(data: HomeData, today: LocalDate, nav: Navigator) {
-    val month = data.payMonth
+private fun NextMonths(months: List<Pair<YearMonth, Long>>) {
+    val max = months.maxOf { it.second }
     SectionCard {
-        if (month == null) {
-            Title("A pagar")
-            Text("Nenhuma fatura em aberto deste mês em diante.")
-        } else {
-            val name = month.month.getDisplayName(TextStyle.FULL, ptBr)
-            Title(if (month.year == today.year) "A pagar em $name" else "A pagar em $name de ${month.year}")
-            Text(
-                Money.format(data.payInvoices.sumOf { it.openCents }),
-                style = MaterialTheme.typography.displaySmall,
+        Title("Próximos 6 meses")
+        months.forEach { (month, cents) ->
+            Text("${month.brazilian().replaceFirstChar { it.uppercase() }}: ${Money.format(cents)}")
+            LinearProgressIndicator(
+                progress = { if (max > 0) cents.toFloat() / max else 0f },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clearAndSetSemantics {},
             )
-            data.payInvoices.forEach {
-                Text(
-                    "${data.cardNames[it.cardId].orEmpty()} ${Money.format(it.openCents)} · " +
-                        "vence ${it.dueDate.brazilian()}",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
         }
-        SecondaryButton("Ver todas as faturas") { nav.go(Screen.Invoices) }
     }
 }
 

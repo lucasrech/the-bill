@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.lucasrech.thebill.R
 import com.lucasrech.thebill.backup.BackupManager
+import com.lucasrech.thebill.ui.calendar.CalendarRoute
 import com.lucasrech.thebill.ui.cards.CardEditRoute
 import com.lucasrech.thebill.ui.cards.CardsRoute
 import com.lucasrech.thebill.ui.cashflow.CashFlowRoute
@@ -49,10 +51,10 @@ private class Destination(val screen: Screen, val label: String, @DrawableRes va
 
 private val destinations = listOf(
     Destination(Screen.Home, "Início", R.drawable.ic_home),
-    Destination(Screen.Sales, "Vendas", R.drawable.ic_sales),
+    Destination(Screen.Calendar, "Calendário", R.drawable.ic_calendar),
     Destination(Screen.Purchases, "Compras", R.drawable.ic_purchases),
     Destination(Screen.Stock, "Produtos", R.drawable.ic_products),
-    Destination(Screen.CashFlow, "Caixa", R.drawable.ic_cash),
+    Destination(Screen.More, "Mais", R.drawable.ic_more),
 )
 
 /** Barra inferior nas telas raiz e a tela do topo da pilha. */
@@ -97,10 +99,14 @@ fun AppShell(app: AppGraph, backup: BackupManager) {
 private fun Content(screen: Screen, app: AppGraph, nav: Navigator, backup: BackupManager) {
     when (screen) {
         is Screen.Home -> HomeRoute(screen, app, nav, backup)
-        is Screen.Sales -> SalesRoute(screen, app, nav)
+        is Screen.Calendar -> CalendarRoute(screen, app, nav)
+        is Screen.More -> MoreRoute(nav)
+        is Screen.Sales -> Box(Modifier.fillMaxSize().navigationBarsPadding()) { SalesRoute(screen, app, nav) }
         is Screen.Purchases -> PurchasesRoute(screen, app, nav)
         is Screen.Stock -> StockRoute(screen, app, nav)
-        is Screen.CashFlow -> CashFlowRoute(screen, app, nav)
+        is Screen.CashFlow -> Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+            CashFlowRoute(screen, app, nav)
+        }
         is Screen.Cards -> CardsRoute(screen, app, nav)
         is Screen.CardEdit -> CardEditRoute(screen, app, nav)
         is Screen.PurchaseDetail -> PurchaseDetailRoute(screen, app, nav)

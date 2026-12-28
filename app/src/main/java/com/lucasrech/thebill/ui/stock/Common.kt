@@ -24,15 +24,21 @@ import com.lucasrech.thebill.ui.common.isLargeFont
 
 /** Lista com a ação principal: botão flutuante ou, com fonte grande, botão fixo embaixo. */
 @Composable
-internal fun ListWithAction(title: String, action: String, onAction: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun ListWithAction(
+    title: String,
+    action: String,
+    onAction: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    content: LazyListScope.() -> Unit,
+) {
     if (isLargeFont()) {
         Column(Modifier.fillMaxSize()) {
-            ScreenList(title, Modifier.weight(1f), content = content)
+            ScreenList(title, Modifier.weight(1f), onBack, content)
             Box(Modifier.padding(16.dp)) { BigButton(action, onAction) }
         }
     } else {
         Box(Modifier.fillMaxSize()) {
-            ScreenList(title, content = content)
+            ScreenList(title, onBack = onBack, content = content)
             ExtendedFloatingActionButton(
                 text = { Text(action) },
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },

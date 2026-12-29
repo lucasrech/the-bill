@@ -53,8 +53,8 @@ private class Destination(val screen: Screen, val label: String, @DrawableRes va
 private val destinations = listOf(
     Destination(Screen.Home, "Início", R.drawable.ic_home),
     Destination(Screen.Calendar, "Calendário", R.drawable.ic_calendar),
+    Destination(Screen.Sales, "Vendas", R.drawable.ic_money),
     Destination(Screen.Purchases, "Compras", R.drawable.ic_purchases),
-    Destination(Screen.Stock, "Produtos", R.drawable.ic_products),
     Destination(Screen.More, "Mais", R.drawable.ic_more),
 )
 

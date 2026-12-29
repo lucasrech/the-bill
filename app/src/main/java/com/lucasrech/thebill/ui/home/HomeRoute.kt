@@ -66,10 +66,12 @@ private class Dashboard(
 private fun load(app: AppGraph, backup: BackupManager, today: LocalDate): Dashboard {
     val cards = app.cards.cards()
     val payments = app.invoices.payments()
-    val invoices = Invoices.build(app.purchases.purchases(), payments)
+    val purchases = app.purchases.purchases()
+    val invoices = Invoices.build(purchases, payments)
     val settings = app.settings.settings()
     val forecast = CashFlow.forecast(
         today, settings, invoices, payments, app.sales.sales(), app.expenses.expenses(), app.expenses.payments(),
+        purchases,
     )
     val last = backup.lastBackup()
     val needsBackup = cards.isNotEmpty() && (last == null || last.plusDays(BACKUP_AFTER_DAYS) < today)

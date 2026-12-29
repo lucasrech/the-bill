@@ -3,6 +3,7 @@ package com.lucasrech.thebill.domain.usecase
 import com.lucasrech.thebill.domain.model.Card
 import com.lucasrech.thebill.domain.model.Invoice
 import com.lucasrech.thebill.domain.model.InvoicePayment
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Purchase
 
 object Invoices {
@@ -14,6 +15,7 @@ object Invoices {
         val paid = payments.groupBy { it.cardId to it.invoice }
             .mapValues { entry -> entry.value.sumOf { it.amountCents } }
         return purchases
+            .filter { it.cardId != OTHER_PAYMENT_ID }
             .flatMap { purchase -> purchase.installments.map { purchase.cardId to it } }
             .groupBy({ it.first to it.second.invoice }, { it.second })
             .map { (key, parts) ->

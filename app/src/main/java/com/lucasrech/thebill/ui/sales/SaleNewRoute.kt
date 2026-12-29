@@ -31,7 +31,6 @@ import com.lucasrech.thebill.domain.usecase.SaleSchedule
 import com.lucasrech.thebill.ui.common.AppTopBar
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.BottomActionBar
-import com.lucasrech.thebill.ui.common.ChoiceChips
 import com.lucasrech.thebill.ui.common.ChoiceList
 import com.lucasrech.thebill.ui.common.ChoiceOption
 import com.lucasrech.thebill.ui.common.ConfirmDialog
@@ -40,7 +39,6 @@ import com.lucasrech.thebill.ui.common.EmptyState
 import com.lucasrech.thebill.ui.common.ErrorText
 import com.lucasrech.thebill.ui.common.Field
 import com.lucasrech.thebill.ui.common.ItemCard
-import com.lucasrech.thebill.ui.common.MoneyField
 import com.lucasrech.thebill.ui.common.QuantityStepper
 import com.lucasrech.thebill.ui.common.SecondaryButton
 import com.lucasrech.thebill.ui.common.SectionCard
@@ -53,6 +51,9 @@ import java.time.LocalDate
 
 private const val SHORT_LIST = 6
 private const val MAX_CREDIT = 12
+
+/** O comércio não vende fiado; o tipo continua no modelo por causa das vendas antigas. */
+private val METHODS = PaymentMethod.entries - PaymentMethod.STORE_CREDIT
 
 /** Texto digitado por produto. Vira uma String só: um valor salvo nunca pode ser nulo. */
 private val textsSaver = Saver<Map<Long, String>, String>(
@@ -79,20 +80,15 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
     var query by rememberSaveable { mutableStateOf("") }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var methodIndex by rememberSaveable { mutableStateOf(-1) }
-    var received by rememberSaveable { mutableStateOf("") }
-    var customer by rememberSaveable { mutableStateOf("") }
-    var inParts by rememberSaveable { mutableStateOf(false) }
     var count by rememberSaveable { mutableStateOf("1") }
     var epochDay by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
-    var firstDueDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var warning by rememberSaveable { mutableStateOf<String?>(null) }
     var discarding by rememberSaveable { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
 
     val date = LocalDate.ofEpochDay(epochDay)
-    val firstDue = firstDueDay?.let(LocalDate::ofEpochDay) ?: date.plusMonths(1)
-    val method = PaymentMethod.entries.getOrNull(methodIndex)
+    val method = METHODS.getOrNull(methodIndex)
     val cart = ordered.filter { it.product.id in quantities }
 
     fun quantityOf(product: Product): Long? =
@@ -103,12 +99,8 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
         else Money.parse(prices[product.id].orEmpty())?.takeIf { it > 0 }
 
     val total = cart.sumOf { Quantity.total(quantityOf(it.product) ?: 0L, priceOf(it.product) ?: 0L) }
-    val parts = when (method) {
-        PaymentMethod.CREDIT -> count.toIntOrNull()?.takeIf { it in 1..MAX_CREDIT }
-        PaymentMethod.STORE_CREDIT ->
-            if (inParts) count.toIntOrNull()?.takeIf { it in 1..InvoiceCalculator.MAX_INSTALLMENTS } else 1
-        else -> 1
-    }
+    val parts =
+        if (method == PaymentMethod.CREDIT) count.toIntOrNull()?.takeIf { it in 1..MAX_CREDIT } else 1
 
     fun step(product: Product, amount: Long) {
         val next = (Quantity.parse(quantities[product.id].orEmpty(), product.unit) ?: 0L) + amount
@@ -134,15 +126,14 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
                 )
             }
             val value = items.sumOf { it.totalCents }
-            val name = if (chosen == PaymentMethod.STORE_CREDIT) customer.trim() else ""
             app.sales.addSale(
                 Sale(
                     date = date,
                     method = chosen,
-                    customer = name,
+                    customer = "",
                     totalCents = value,
                     items = items,
-                    receivables = SaleSchedule.receivables(chosen, date, value, number, firstDue),
+                    receivables = SaleSchedule.receivables(chosen, date, value, number, date),
                 ),
             )
             saved = true
@@ -167,9 +158,7 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
             cart.any { quantityOf(it.product) == null } -> "Confira as quantidades."
             cart.any { priceOf(it.product) == null } -> "Digite o preço de venda, como 25,90."
             method == null -> "Escolha como foi o pagamento."
-            method == PaymentMethod.STORE_CREDIT && customer.isBlank() -> "Quem vai pagar? Digite o nome."
-            parts == null -> "Escolha de 1 a " +
-                "${if (method == PaymentMethod.CREDIT) MAX_CREDIT else InvoiceCalculator.MAX_INSTALLMENTS} parcelas."
+            parts == null -> "Escolha de 1 a $MAX_CREDIT parcelas."
             total < parts -> "Confira o total da venda."
             else -> null
         }
@@ -184,7 +173,7 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
         }
     }
 
-    val dirty = quantities.isNotEmpty() || customer.isNotBlank()
+    val dirty = quantities.isNotEmpty()
     BackHandler(enabled = dirty) { discarding = true }
 
     val key = ProductName.key(query)
@@ -244,62 +233,23 @@ fun SaleNewRoute(screen: Screen.SaleNew, app: AppGraph, nav: Navigator) {
                 item { SectionTitle("Como pagou?") }
                 item {
                     ChoiceList(
-                        PaymentMethod.entries.map { ChoiceOption(it.label, icon = it.icon) },
+                        METHODS.map { ChoiceOption(it.label, icon = it.icon) },
                         selected = methodIndex,
                         onSelect = { methodIndex = it; count = "1"; error = null },
                         columns = 2,
                     )
                 }
-                if (method == PaymentMethod.CASH) {
-                    item {
-                        MoneyField("Valor recebido (opcional)", received, { received = it })
-                    }
-                    val paid = Money.parse(received)
-                    if (paid != null) {
-                        item {
-                            SectionTitle(
-                                if (paid >= total) "Troco: ${Money.format(paid - total)}"
-                                else "Faltam ${Money.format(total - paid)}",
-                            )
-                        }
-                    }
-                }
-                if (method == PaymentMethod.STORE_CREDIT) {
-                    item { Field("Nome do cliente", customer, { customer = it }) }
-                    val names = past.map { it.customer }.filter { it.isNotBlank() }
-                        .distinctBy(ProductName::key)
-                        .filter { ProductName.key(it).contains(ProductName.key(customer)) && it != customer }
-                        .take(4)
-                    if (names.isNotEmpty()) {
-                        item { ChoiceChips(names, -1) { customer = names[it] } }
-                    }
-                    item {
-                        ChoiceChips(listOf("À vista", "Parcelado"), if (inParts) 1 else 0) {
-                            inParts = it == 1
-                            count = if (inParts) "2" else "1"
-                        }
-                    }
-                }
-                if (method == PaymentMethod.CREDIT || (method == PaymentMethod.STORE_CREDIT && inParts)) {
+                if (method == PaymentMethod.CREDIT) {
                     item {
                         val current = count.toIntOrNull() ?: 1
-                        val max =
-                            if (method == PaymentMethod.CREDIT) MAX_CREDIT else InvoiceCalculator.MAX_INSTALLMENTS
                         QuantityStepper(
                             value = count,
                             onValueChange = { count = it },
-                            onDecrease = { count = (current - 1).coerceIn(1, max).toString() },
-                            onIncrease = { count = (current + 1).coerceIn(1, max).toString() },
+                            onDecrease = { count = (current - 1).coerceIn(1, MAX_CREDIT).toString() },
+                            onIncrease = { count = (current + 1).coerceIn(1, MAX_CREDIT).toString() },
                             label = "Parcelas",
                             canDecrease = current > 1,
                         )
-                    }
-                }
-                if (method == PaymentMethod.STORE_CREDIT) {
-                    item {
-                        DateField(if (inParts) "1º vencimento" else "Vencimento", firstDue) {
-                            firstDueDay = it.toEpochDay()
-                        }
                     }
                 }
                 if (parts != null && parts > 1 && total >= parts) {

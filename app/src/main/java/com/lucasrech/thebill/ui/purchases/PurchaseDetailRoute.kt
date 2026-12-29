@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Quantity
 import com.lucasrech.thebill.domain.usecase.PaymentChange
 import com.lucasrech.thebill.domain.usecase.PaymentImpact
@@ -42,9 +43,12 @@ fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navig
                 EmptyState("Esta compra não existe mais.")
                 return@FormColumn
             }
+            val other = purchase.cardId == OTHER_PAYMENT_ID
             val card = cards.firstOrNull { it.id == purchase.cardId }?.nickname.orEmpty()
             AmountSummary("Total", purchase.totalCents)
-            Text("Cartão $card · ${purchase.date.brazilian()}", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                (if (other) "Outro pagamento" else "Cartão $card") + " · ${purchase.date.brazilian()}",
+                style = MaterialTheme.typography.bodyLarge)
 
             SectionTitle("Produtos")
             purchase.items.forEach {
@@ -55,13 +59,15 @@ fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navig
                 )
             }
 
-            SectionTitle("Parcelas")
-            purchase.installments.forEach {
-                ItemCard(
-                    title = "Parcela ${it.number} de ${purchase.installments.size}",
-                    subtitle = "Fatura de ${it.invoice.brazilian()} · vence ${it.dueDate.brazilian()}",
-                    trailing = Money.format(it.amountCents),
-                )
+            if (!other) {
+                SectionTitle("Parcelas")
+                purchase.installments.forEach {
+                    ItemCard(
+                        title = "Parcela ${it.number} de ${purchase.installments.size}",
+                        subtitle = "Fatura de ${it.invoice.brazilian()} · vence ${it.dueDate.brazilian()}",
+                        trailing = Money.format(it.amountCents),
+                    )
+                }
             }
 
             SecondaryButton("Editar compra") { nav.go(Screen.PurchaseEdit(purchase.id)) }
@@ -79,8 +85,11 @@ fun PurchaseDetailRoute(screen: Screen.PurchaseDetail, app: AppGraph, nav: Navig
         }
         if (changes.isEmpty()) {
             val count = purchase.installments.size
-            val parts = if (count == 1) "A parcela também será excluída." else
-                "As $count parcelas também serão excluídas."
+            val parts = when {
+                purchase.cardId == OTHER_PAYMENT_ID -> "O valor volta para o saldo."
+                count == 1 -> "A parcela também será excluída."
+                else -> "As $count parcelas também serão excluídas."
+            }
             ConfirmDialog(
                 title = "Excluir a compra de ${purchase.supplier}?",
                 message = "$parts Os produtos saem do estoque.",

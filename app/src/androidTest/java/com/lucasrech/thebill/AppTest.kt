@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +25,8 @@ import com.lucasrech.thebill.data.repository.SqliteInvoiceRepository
 import com.lucasrech.thebill.data.repository.SqlitePurchaseRepository
 import com.lucasrech.thebill.data.repository.SqliteSettingsRepository
 import com.lucasrech.thebill.domain.model.Card
+import com.lucasrech.thebill.domain.model.Money
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Purchase
 import com.lucasrech.thebill.domain.model.PurchaseItem
 import com.lucasrech.thebill.domain.model.Settings
@@ -193,6 +197,23 @@ class AppTest {
     }
 
     @Test
+    fun compraEmOutrosSemCartaoENaoVendeFiado() {
+        open()
+        tap("Compras")
+        tap("Nova compra")
+        ui.onNode(hasText("Fornecedor")).performScrollTo().performTextInput("Feira")
+        ui.onNode(hasText("Produto 1")).performScrollTo().performTextInput("Banana")
+        ui.onNode(hasText("Custo por un")).performScrollTo().performTextInput("25,00")
+        tap("Salvar compra · ${Money.format(2_500)}")
+        assertEquals(listOf(OTHER_PAYMENT_ID), purchases.purchases().map { it.cardId })
+        assertEquals(0, SqliteCardRepository(database).cards().size)
+        tap("Vendas")
+        tap("Nova venda")
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Pix"))
+        ui.onAllNodes(hasText("Fiado")).assertCountEquals(0)
+    }
+
+    @Test
     fun passeioPelasTelas() {
         open()
         shot("01-inicio-vazio")
@@ -201,11 +222,11 @@ class AppTest {
         screen?.close()
         open()
         shot("02-inicio")
-        listOf("Calendário", "Compras", "Produtos", "Mais").forEachIndexed { index, tab ->
+        listOf("Calendário", "Vendas", "Compras", "Mais").forEachIndexed { index, tab ->
             tap(tab)
             shot("0${index + 3}-$tab")
         }
-        listOf("Vendas", "Caixa", "Relatório de balanço", "Cartões", "Ajustes e backup")
+        listOf("Produtos", "Caixa", "Relatório de balanço", "Cartões", "Ajustes e backup")
             .forEachIndexed { index, entry ->
                 tap("Mais")
                 tap(entry)

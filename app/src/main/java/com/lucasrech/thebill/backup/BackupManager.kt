@@ -190,12 +190,12 @@ class BackupManager(context: Context, private val database: Database) {
                 if (!BackupFormat.hasRequiredColumns(version, columns)) throw BackupException(INVALID)
 
                 fun count(table: String): Int =
-                    if (table !in columns) 0
+                    if (table.substringBefore(' ') !in columns) 0
                     else db.rawQuery("SELECT COUNT(*) FROM $table", null).use { c ->
                         c.moveToFirst()
                         c.getInt(0)
                     }
-                val result = BackupSummary(count("cards"), count("purchases"), count("products"), count("sales"))
+                val result = BackupSummary(count("cards WHERE id > 0"), count("purchases"), count("products"), count("sales"))
                 checkpoint(db)
                 result
             }

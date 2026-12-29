@@ -114,13 +114,16 @@ private fun loadForecast(app: AppGraph, today: LocalDate): ForecastData {
     val expensePayments = app.expenses.payments()
     return ForecastData(
         settings = settings,
-        balance = CashFlow.currentBalance(today, settings, payments, sales, expensePayments),
+        balance = CashFlow.currentBalance(today, settings, payments, sales, expensePayments, purchases),
         months = CashFlow.forecast(
             today, settings, Invoices.build(purchases, payments), payments, sales, expenses, expensePayments,
+            purchases,
         ),
         cardNames = app.cards.cards().associate { it.id to it.nickname },
         empty = purchases.isEmpty() && sales.isEmpty() && expenses.isEmpty(),
-        openingFor = { cents, date -> CashFlow.openingFor(cents, date, today, payments, sales, expensePayments) },
+        openingFor = { cents, date ->
+            CashFlow.openingFor(cents, date, today, payments, sales, expensePayments, purchases)
+        },
     )
 }
 
@@ -175,7 +178,7 @@ private fun ForecastTab(app: AppGraph, nav: Navigator, onExpenses: () -> Unit) {
             }
             item {
                 Text(
-                    "Previsão com o que já foi registrado. Fiado atrasado não entra.",
+                    "Previsão com o que já foi registrado.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

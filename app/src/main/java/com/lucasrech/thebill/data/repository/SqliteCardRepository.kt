@@ -6,7 +6,7 @@ import com.lucasrech.thebill.domain.model.Card
 import com.lucasrech.thebill.domain.repository.CardRepository
 
 class SqliteCardRepository(private val database: Database) : CardRepository {
-    override fun cards(): List<Card> = database.query("SELECT * FROM cards ORDER BY nickname COLLATE NOCASE") {
+    override fun cards(): List<Card> = database.query("SELECT * FROM cards WHERE id > 0 ORDER BY nickname COLLATE NOCASE") {
         Card(it.long("id"), it.text("nickname"), it.int("closing_day"), it.int("due_day"), it.long("limit_cents"))
     }
 

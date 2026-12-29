@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.lucasrech.thebill.data.local.Database
 import com.lucasrech.thebill.domain.model.Installment
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Product
 import com.lucasrech.thebill.domain.model.ProductUnit
 import com.lucasrech.thebill.domain.model.Purchase
@@ -51,6 +52,7 @@ class SqlitePurchaseRepository(private val database: Database) : PurchaseReposit
 
     override fun addPurchase(purchase: Purchase) {
         database.transaction { db ->
+            ensureOtherPayment(db, purchase.cardId)
             val id = db.insertOrThrow("purchases", null, purchase.values())
             insertParts(db, id, purchase).forEach(db::refreshCost)
         }
@@ -58,6 +60,7 @@ class SqlitePurchaseRepository(private val database: Database) : PurchaseReposit
 
     override fun updatePurchase(purchase: Purchase, paymentChanges: List<PaymentChange>) {
         database.transaction { db ->
+            ensureOtherPayment(db, purchase.cardId)
             val args = arrayOf(purchase.id.toString())
             require(db.update("purchases", purchase.values(), "id = ?", args) == 1) { "Compra não encontrada" }
             val before = productIds(purchase.id)
@@ -76,6 +79,17 @@ class SqlitePurchaseRepository(private val database: Database) : PurchaseReposit
             products.forEach(db::refreshCost)
             apply(db, paymentChanges)
         }
+    }
+
+    /**
+     * A compra fora do cartão aponta para um "cartão" reservado, que não aparece em tela nenhuma.
+     * Assim o banco não precisa mudar de estrutura.
+     */
+    private fun ensureOtherPayment(db: SQLiteDatabase, cardId: Long) {
+        if (cardId != OTHER_PAYMENT_ID) return
+        db.execSQL(
+            "INSERT OR IGNORE INTO cards(id, nickname, closing_day, due_day, limit_cents) VALUES(-1, 'Outros', 1, 1, 0)",
+        )
     }
 
     private fun apply(db: SQLiteDatabase, changes: List<PaymentChange>) {

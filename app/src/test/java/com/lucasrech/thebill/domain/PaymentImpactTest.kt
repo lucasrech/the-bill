@@ -2,7 +2,9 @@ package com.lucasrech.thebill.domain
 
 import com.lucasrech.thebill.domain.model.Installment
 import com.lucasrech.thebill.domain.model.InvoicePayment
+import com.lucasrech.thebill.domain.model.OTHER_PAYMENT_ID
 import com.lucasrech.thebill.domain.model.Purchase
+import com.lucasrech.thebill.domain.model.Settings
 import com.lucasrech.thebill.domain.usecase.CashFlow
 import com.lucasrech.thebill.domain.usecase.Invoices
 import com.lucasrech.thebill.domain.usecase.PaymentChange
@@ -50,5 +52,16 @@ class PaymentImpactTest {
         val payments = listOf(paid(1, 20, 300))
         assertEquals(1_300L, CashFlow.openingFor(1_000, today, today, payments, emptyList(), emptyList()))
         assertEquals(1_000L, CashFlow.openingFor(1_000, today.minusDays(1), today, payments, emptyList(), emptyList()))
+    }
+
+    @Test
+    fun compraForaDoCartaoSaiDoSaldoNaDataENaoViraFatura() {
+        val outside = purchase(9, 400).copy(cardId = OTHER_PAYMENT_ID)
+        val settings = Settings(1_000, today.minusDays(5), 3)
+        assertEquals(emptyList<Any>(), Invoices.build(listOf(outside), emptyList()))
+        fun balance(day: LocalDate) =
+            CashFlow.currentBalance(day, settings, emptyList(), emptyList(), emptyList(), listOf(outside))
+        assertEquals(600L, balance(today))
+        assertEquals(1_000L, balance(today.minusDays(1)))
     }
 }

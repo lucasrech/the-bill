@@ -29,7 +29,7 @@ fun StockRoute(screen: Screen.Stock, app: AppGraph, nav: Navigator) {
         (filter == 0 || it.low) && ProductName.key(it.product.name).contains(key)
     }
 
-    ListWithAction("Produtos", "Novo produto", { nav.go(Screen.ProductEdit()) }) {
+    ListWithAction("Produtos", "Novo produto", { nav.go(Screen.ProductEdit()) }, onBack = { nav.back() }) {
         if (levels.isEmpty()) {
             item {
                 EmptyState("Nenhum produto. Eles entram sozinhos quando você registra uma compra.")

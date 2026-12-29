@@ -52,7 +52,7 @@ fun SalesRoute(screen: Screen.Sales, app: AppGraph, nav: Navigator) {
         .sortedBy { it.part.dueDate }
     val byCustomer = debts.groupBy { ProductName.key(it.sale.customer) }.values.toList()
 
-    ListWithAction("Vendas", "Nova venda", { nav.go(Screen.SaleNew) }, onBack = { nav.back() }) {
+    ListWithAction("Vendas", "Nova venda", { nav.go(Screen.SaleNew) }) {
         val just = sales.firstOrNull { it.id == justId }
         if (just != null) {
             item {
@@ -74,9 +74,12 @@ fun SalesRoute(screen: Screen.Sales, app: AppGraph, nav: Navigator) {
                 val count = if (todaySales.size == 1) "1 venda" else "${todaySales.size} vendas"
                 AmountSummary("Hoje · $count", todaySales.sumOf { it.totalCents })
             }
-            item { ChoiceChips(listOf("Vendas", "Fiado a receber"), filter) { filter = it } }
+            // Fiado não é mais oferecido; a aba só existe enquanto houver venda antiga a receber.
+            if (debts.isNotEmpty()) {
+                item { ChoiceChips(listOf("Vendas", "Fiado a receber"), filter) { filter = it } }
+            }
 
-            if (filter == 0) {
+            if (filter == 0 || debts.isEmpty()) {
                 byDay.forEach { (date, ofDay) ->
                     item(key = "day-$date") {
                         SectionTitle(if (date == today) "Hoje" else date.brazilian())
@@ -86,7 +89,6 @@ fun SalesRoute(screen: Screen.Sales, app: AppGraph, nav: Navigator) {
                     }
                 }
             } else {
-                if (byCustomer.isEmpty()) item { EmptyState("Ninguém está devendo.") }
                 byCustomer.forEach { owed ->
                     val name = owed.first().sale.customer
                     item(key = "customer-${ProductName.key(name)}") {

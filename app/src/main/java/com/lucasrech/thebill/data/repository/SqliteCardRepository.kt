@@ -22,9 +22,18 @@ class SqliteCardRepository(private val database: Database) : CardRepository {
         else db.update("cards", values, "id = ?", arrayOf(card.id.toString()))
     }
 
-    override fun deleteCard(id: Long): Boolean = database.transaction { db ->
-        val used = database.query("SELECT 1 FROM purchases WHERE card_id = ? LIMIT 1", id) { true }.isNotEmpty()
-        if (!used) db.delete("cards", "id = ?", arrayOf(id.toString()))
-        !used
+    override fun deleteCard(id: Long) {
+        database.transaction { db ->
+            val args = arrayOf(id.toString())
+            val products = database.query(
+                """SELECT DISTINCT i.product_id FROM items i JOIN purchases p ON p.id = i.purchase_id
+                    WHERE p.card_id = ? AND i.product_id IS NOT NULL""",
+                id,
+            ) { it.long("product_id") }
+            // Itens e parcelas saem com a compra; os pagamentos, com o cartão (ON DELETE CASCADE).
+            db.delete("purchases", "card_id = ?", args)
+            db.delete("cards", "id = ?", args)
+            products.forEach(db::refreshCost)
+        }
     }
 }

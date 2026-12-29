@@ -52,6 +52,13 @@ object AlertScheduler {
         preferences(context).edit().remove(NOTIFIED).remove(LAST_RUN).apply()
     }
 
+    /** Desliga os avisos, tira os que estão na barra e esquece o que já foi avisado. */
+    fun reset(context: Context) {
+        setEnabled(context, false)
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        preferences(context).edit().clear().apply()
+    }
+
     fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

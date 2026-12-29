@@ -40,6 +40,7 @@ import com.lucasrech.thebill.domain.backup.BackupFormat
 import com.lucasrech.thebill.notifications.AlertScheduler
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.ConfirmDialog
+import com.lucasrech.thebill.ui.common.DangerTextButton
 import com.lucasrech.thebill.ui.common.ErrorText
 import com.lucasrech.thebill.ui.common.FormColumn
 import com.lucasrech.thebill.ui.common.QuantityStepper
@@ -76,8 +77,41 @@ fun SettingsRoute(screen: Screen.Settings, app: AppGraph, nav: Navigator, backup
         BackupSection(nav, backup, ::report)
         AlertSection(app, nav, ::report)
         SecondaryButton("Meus cartões") { nav.go(Screen.Cards) }
+        EraseSection(nav, backup, ::report)
         val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
         Text("Versão ${version.orEmpty()}", style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun EraseSection(nav: Navigator, backup: BackupManager, report: (String, Boolean) -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+
+    SectionCard {
+        SectionTitle("Começar do zero")
+        Text("Apaga tudo o que está no app. Os arquivos de backup que você salvou continuam.")
+        DangerTextButton("Apagar todos os dados") { confirming = true }
+    }
+
+    if (confirming) {
+        ConfirmDialog(
+            title = "Apagar todos os dados?",
+            message = "Cartões, compras, produtos, vendas, despesas, pagamentos e ajustes serão apagados. " +
+                "Não dá para desfazer. Se quiser guardar uma cópia, cancele e salve um backup antes.",
+            confirmLabel = "Apagar tudo",
+            destructive = true,
+            onConfirm = {
+                confirming = false
+                try {
+                    backup.eraseAll()
+                    nav.dataChanged()
+                    nav.go(Screen.Home)
+                } catch (e: Exception) {
+                    report("Não foi possível apagar. Feche o app e tente de novo.", true)
+                }
+            },
+            onDismiss = { confirming = false },
+        )
     }
 }
 

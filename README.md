@@ -1,4 +1,4 @@
-# The Bill
+# Balcão
 
 Controle de caixa, estoque e vendas para um pequeno comércio, com previsão das faturas dos cartões.
 

@@ -57,15 +57,15 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew assembleRelease 2>&1 | tee build.log
-          cp app/build/outputs/apk/release/app-release.apk "the-bill-0.1.$BUILD_NUMBER.apk"
+          cp app/build/outputs/apk/release/app-release.apk "balcao-0.1.$BUILD_NUMBER.apk"
 
       - name: Publicar em Releases
         if: steps.chave.outputs.existe == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.1.$BUILD_NUMBER" "the-bill-0.1.$BUILD_NUMBER.apk" \
-            --target "$GITHUB_SHA" --title "The Bill 0.1.$BUILD_NUMBER" --generate-notes
+          gh release create "v0.1.$BUILD_NUMBER" "balcao-0.1.$BUILD_NUMBER.apk" \
+            --target "$GITHUB_SHA" --title "Balcão 0.1.$BUILD_NUMBER" --generate-notes
 
       - name: Mostrar erros do build
         if: failure()

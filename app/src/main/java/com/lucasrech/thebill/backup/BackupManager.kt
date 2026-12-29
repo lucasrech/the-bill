@@ -227,7 +227,7 @@ class BackupManager(context: Context, private val database: Database) {
     private companion object {
         const val LAST_BACKUP = "last_backup_day"
         const val NEVER = Long.MIN_VALUE
-        const val INVALID = "Este arquivo não é um backup do The Bill. Nada foi alterado."
+        const val INVALID = "Este arquivo não é um backup do Balcão. Nada foi alterado."
         const val EXPORT_FAILED = "O backup não foi salvo. Tente outra pasta."
         const val RESTORE_FAILED = "Não foi possível restaurar. Seus dados continuam como antes."
         const val BUSY = "O banco está ocupado. Feche o app, abra e tente de novo."

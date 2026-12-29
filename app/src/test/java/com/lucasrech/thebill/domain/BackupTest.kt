@@ -51,7 +51,7 @@ class BackupTest {
         assertEquals(Check.Valid(2), check(header(pageSize = 1, pages = 1), 65_536))
 
     @Test fun nomeDoArquivo() =
-        assertEquals("the-bill-2027-01-05.thebill", BackupFormat.fileName(LocalDate.of(2027, 1, 5)))
+        assertEquals("balcao-2027-01-05.thebill", BackupFormat.fileName(LocalDate.of(2027, 1, 5)))
 
     @Test fun exigeTabelasEColunas() {
         val full = BackupFormat.requiredColumns(2)

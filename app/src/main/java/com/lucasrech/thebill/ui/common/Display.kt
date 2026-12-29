@@ -79,9 +79,13 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    /** Falso quando algo acima já respeita a barra de status. */
+    statusBarPadding: Boolean = true,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth()
+            .then(if (statusBarPadding) Modifier.statusBarsPadding() else Modifier)
+            .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

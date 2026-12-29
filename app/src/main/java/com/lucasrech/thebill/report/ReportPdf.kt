@@ -1,9 +1,11 @@
 package com.lucasrech.thebill.report
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import com.lucasrech.thebill.R
 import com.lucasrech.thebill.domain.report.ReportLine
 import java.io.File
 
@@ -12,12 +14,15 @@ object ReportPdf {
     private const val WIDTH = 595
     private const val HEIGHT = 842
     private const val MARGIN = 48f
+    private const val BRAND = 0xFF165E72.toInt()
 
-    fun write(file: File, title: String, lines: List<ReportLine>) {
-        val titlePaint = paint(18f, bold = true)
-        val headingPaint = paint(13f, bold = true)
-        val textPaint = paint(11f)
-        val valuePaint = paint(11f).apply { textAlign = Paint.Align.RIGHT }
+    fun write(file: File, title: String, lines: List<ReportLine>, context: Context) {
+        val regular = context.resources.getFont(R.font.atkinson_regular)
+        val bold = context.resources.getFont(R.font.atkinson_bold)
+        val titlePaint = paint(18f, bold).apply { color = BRAND }
+        val headingPaint = paint(13f, bold).apply { color = BRAND }
+        val textPaint = paint(11f, regular)
+        val valuePaint = paint(11f, regular).apply { textAlign = Paint.Align.RIGHT }
         val document = PdfDocument()
         try {
             var number = 0
@@ -59,8 +64,8 @@ object ReportPdf {
         }
     }
 
-    private fun paint(size: Float, bold: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun paint(size: Float, font: Typeface) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
-        typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = font
     }
 }

@@ -47,7 +47,7 @@ private fun sendReport(context: Context, report: BalanceReport): String? {
     val to = report.months.last().month
     return try {
         val file = ReportShare.file(context, "balanco-$from-a-$to.pdf")
-        ReportPdf.write(file, "The Bill · Balanço", BalanceReports.lines(report))
+        ReportPdf.write(file, "Balcão · Balanço", BalanceReports.lines(report), context)
         val sent = ReportShare.send(context, file, "Balanço: ${BalanceReports.period(from, to)}")
         if (sent) null else "Nenhum app para enviar o arquivo foi encontrado."
     } catch (_: IOException) {

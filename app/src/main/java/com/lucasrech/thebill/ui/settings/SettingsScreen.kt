@@ -255,7 +255,7 @@ private fun AlertSection(app: AppGraph, nav: Navigator, report: (String, Boolean
 
     if (explaining) {
         ConfirmDialog(
-            message = "O celular vai perguntar se o The Bill pode enviar notificações. Toque em permitir.",
+            message = "O celular vai perguntar se o Balcão pode enviar notificações. Toque em permitir.",
             title = "Ligar avisos",
             confirmLabel = "Continuar",
             onConfirm = {

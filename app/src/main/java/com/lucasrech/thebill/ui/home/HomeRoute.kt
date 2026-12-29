@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,6 +39,7 @@ import com.lucasrech.thebill.ui.common.AppIconButton
 import com.lucasrech.thebill.ui.common.AppTopBar
 import com.lucasrech.thebill.ui.common.BigButton
 import com.lucasrech.thebill.ui.common.BottomActionBar
+import com.lucasrech.thebill.ui.common.BrandLogo
 import com.lucasrech.thebill.ui.common.EmptyState
 import com.lucasrech.thebill.ui.common.SecondaryButton
 import com.lucasrech.thebill.ui.common.SectionCard
@@ -120,7 +122,8 @@ fun HomeRoute(screen: Screen.Home, app: AppGraph, nav: Navigator, backup: Backup
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppTopBar("Meus cartões", action = {
+            BrandLogo(Modifier.statusBarsPadding().padding(top = 8.dp))
+            AppTopBar("Meus cartões", statusBarPadding = false, action = {
                 AppIconButton(R.drawable.ic_settings, "Ajustes", { nav.go(Screen.Settings) })
             })
 

@@ -16,7 +16,7 @@ object BackupFormat {
         data object NewerVersion : Check
     }
 
-    fun fileName(date: LocalDate): String = "the-bill-$date.thebill"
+    fun fileName(date: LocalDate): String = "balcao-$date.thebill"
 
     /** [header] são os primeiros [HEADER_SIZE] bytes do arquivo. */
     fun check(header: ByteArray, fileSize: Long, currentVersion: Int): Check {

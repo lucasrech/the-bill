@@ -1,4 +1,4 @@
-# Design do The Bill
+# Design do Balcão
 
 Para o dono de um pequeno comércio, no Galaxy S24+, com pouca paciência. Metas:
 
@@ -33,7 +33,8 @@ Padrão: `Scaffold` + barra superior + `LazyColumn` (margem 16dp) + ação princ
 
 ### 2.1 Início
 ```
-The Bill                                  [Ajustes]
+Balcão
+Meus cartões                              [Ajustes]
 [! Fatura Nubank vence em 3 dias · R$ 1.250,00   >]
 [! Março fica negativo: faltam R$ 430,00         >]
 + A pagar em janeiro --------------------------------+
@@ -132,36 +133,46 @@ Fevereiro 2027                - R$ 430,00
 
 ## 3. Sistema visual
 
-Verde como marca (dinheiro, mesmo tom do ícone), fundos quase neutros, cartões planos, cantos arredondados. Tema claro/escuro segue o sistema. **Sem cor dinâmica** (preserva o contraste verificado).
+### 3.0 Marca: Balcão
+
+- **Frase:** "Veja a conta antes de ela chegar."
+- **Símbolo:** a letra "ã" pousada sobre um balcão (ícone, ícone temático e notificação).
+- **Logotipo:** "balcão" desenhado em formas geométricas, com o til na cor da madeira (`BrandLogo`).
+- **Cores "Porto Sereno":** azul-petróleo (marca e ação), madeira (só identidade, nunca indica situação) e papel (fundo).
+- **Letra:** Atkinson Hyperlegible Next (SIL OFL 1.1, licença em `assets/licencas`).
+- **Voz:** primeiro o fato, depois o que fazer. Não prometer segurança nem nuvem.
+
+Tema claro/escuro segue o sistema. **Sem cor dinâmica** (preserva o contraste verificado).
 
 ### 3.1 Paleta
 
 | Papel | Claro | Escuro |
 |---|---|---|
-| primary | `#0B6B50` | `#6FDBB4` |
-| onPrimary | `#FFFFFF` | `#003829` |
-| primaryContainer | `#BDEFD9` | `#00513C` |
-| onPrimaryContainer | `#002117` | `#BDEFD9` |
-| secondaryContainer | `#D3E8DD` | `#354B42` |
-| onSecondaryContainer | `#0E1F18` | `#D3E8DD` |
-| background / surface | `#F7FAF8` | `#101412` |
-| onSurface | `#171D1A` | `#E0E4E1` |
-| surfaceContainerLow (cartões) | `#FFFFFF` | `#181D1A` |
-| surfaceContainer (barra) | `#ECF2EE` | `#1D2320` |
-| surfaceContainerHigh (diálogos) | `#E5ECE8` | `#272D2A` |
-| onSurfaceVariant | `#404944` | `#BFC9C3` |
-| outline | `#6F7973` | `#89938D` |
-| outlineVariant (só decorativo) | `#BFC9C3` | `#404944` |
-| error | `#B3261E` | `#FFB4AB` |
-| onError | `#FFFFFF` | `#690005` |
-| errorContainer | `#FFDAD6` | `#93000A` |
-| onErrorContainer | `#410002` | `#FFDAD6` |
-| success (extra) | `#1B6E2A` | `#86D98B` |
-| successContainer (extra) | `#C6EFC4` | `#0F5220` |
-| onSuccessContainer (extra) | `#002106` | `#C6EFC4` |
-| warning (extra) | `#805600` | `#F5BD48` |
-| warningContainer (extra) | `#FFDEA6` | `#5F4100` |
-| onWarningContainer (extra) | `#281900` | `#FFDEA6` |
+| primary | `#165E72` | `#96CEE1` |
+| onPrimary | `#FFFFFF` | `#022E3A` |
+| primaryContainer | `#C5E8F4` | `#1A4957` |
+| onPrimaryContainer | `#022B37` | `#CBEBF5` |
+| tertiary (madeira) | `#714C29` | `#E1BC9C` |
+| secondaryContainer | `#D6E4E7` | `#354649` |
+| onSecondaryContainer | `#1A292D` | `#DAE7E9` |
+| background / surface | `#FAF7F1` | `#15120E` |
+| onSurface | `#1F1D17` | `#E5E3DC` |
+| surfaceContainerLow (cartões) | `#FEFBF5` | `#1C1A15` |
+| surfaceContainer (barra) | `#F3F0EA` | `#22201B` |
+| surfaceContainerHigh (diálogos) | `#ECEAE4` | `#2C2A25` |
+| onSurfaceVariant | `#4B473F` | `#C8C4B9` |
+| outline | `#78746B` | `#969288` |
+| outlineVariant (só decorativo) | `#CBC7BC` | `#4B473F` |
+| error | `#BA3537` | `#ED7569` |
+| onError | `#FFFFFF` | `#3F0002` |
+| errorContainer | `#FED9D2` | `#781111` |
+| onErrorContainer | `#530104` | `#FEE0DA` |
+| success (extra) | `#27713C` | `#7FD2A9` |
+| successContainer (extra) | `#CCEDD2` | `#0F4C27` |
+| onSuccessContainer (extra) | `#013315` | `#D6F0DA` |
+| warning (extra) | `#724303` | `#FFDA72` |
+| warningContainer (extra) | `#F8DEBE` | `#593801` |
+| onWarningContainer (extra) | `#3A2300` | `#F8E4CB` |
 
 ### 3.2 Contraste (WCAG 2.x)
 
@@ -169,40 +180,40 @@ Razão = (L1 + 0,05) / (L2 + 0,05), com L = luminância relativa sRGB. Mínimo A
 
 | Frente / fundo | Claro | Escuro | Mínimo |
 |---|---|---|---|
-| onPrimary / primary | 6.50 | 7.80 | 4.5 |
-| onPrimaryContainer / primaryContainer | 13.43 | 7.36 | 4.5 |
-| onSecondaryContainer / secondaryContainer | 13.32 | 7.31 | 4.5 |
-| onSurface / background | 16.29 | 14.46 | 4.5 |
-| onSurface / surfaceContainerLow | 17.11 | 13.30 | 4.5 |
-| onSurface / surfaceContainer | 15.08 | 12.45 | 4.5 |
-| onSurface / surfaceContainerHigh | 14.26 | 10.94 | 4.5 |
-| onSurfaceVariant / background | 8.86 | 10.93 | 4.5 |
-| onSurfaceVariant / surfaceContainerLow | 9.31 | 10.05 | 4.5 |
-| onSurfaceVariant / surfaceContainer | 8.21 | 9.41 | 4.5 |
-| onSurfaceVariant / surfaceContainerHigh | 7.76 | 8.27 | 4.5 |
-| primary / background | 6.18 | 11.03 | 4.5 |
-| primary / surfaceContainerLow | 6.50 | 10.14 | 4.5 |
-| primary / surfaceContainerHigh | 5.41 | 8.34 | 4.5 |
-| error / background | 6.22 | 10.94 | 4.5 |
-| error / surfaceContainerLow | 6.54 | 10.06 | 4.5 |
-| onError / error | 6.54 | 7.72 | 4.5 |
-| onErrorContainer / errorContainer | 13.26 | 7.24 | 4.5 |
-| success / background | 6.04 | 10.89 | 4.5 |
-| success / surfaceContainerLow | 6.34 | 10.01 | 4.5 |
-| onSuccessContainer / successContainer | 13.56 | 7.36 | 4.5 |
-| warning / background | 6.15 | 10.84 | 4.5 |
-| warning / surfaceContainerLow | 6.46 | 9.97 | 4.5 |
-| onWarningContainer / warningContainer | 13.22 | 7.25 | 4.5 |
-| outline / background | 4.29 | 5.86 | 3 |
-| outline / surfaceContainerLow | 4.51 | 5.39 | 3 |
-| outline / surfaceContainerHigh | 3.76 | 4.43 | 3 |
+| onPrimary / primary | 7.30 | 8.40 | 4.5 |
+| onPrimaryContainer / primaryContainer | 11.56 | 7.84 | 4.5 |
+| onSecondaryContainer / secondaryContainer | 11.52 | 7.81 | 4.5 |
+| onSurface / background | 15.76 | 14.54 | 4.5 |
+| onSurface / surfaceContainerLow | 16.31 | 13.54 | 4.5 |
+| onSurface / surfaceContainer | 14.81 | 12.67 | 4.5 |
+| onSurface / surfaceContainerHigh | 14.01 | 11.16 | 4.5 |
+| onSurfaceVariant / background | 8.64 | 10.72 | 4.5 |
+| onSurfaceVariant / surfaceContainerLow | 8.95 | 9.98 | 4.5 |
+| onSurfaceVariant / surfaceContainer | 8.13 | 9.34 | 4.5 |
+| onSurfaceVariant / surfaceContainerHigh | 7.68 | 8.23 | 4.5 |
+| primary / background | 6.82 | 10.86 | 4.5 |
+| primary / surfaceContainerLow | 7.06 | 10.11 | 4.5 |
+| primary / surfaceContainerHigh | 6.06 | 8.34 | 4.5 |
+| error / background | 5.38 | 6.53 | 4.5 |
+| error / surfaceContainerLow | 5.57 | 6.08 | 4.5 |
+| onError / error | 5.75 | 6.06 | 4.5 |
+| onErrorContainer / errorContainer | 11.70 | 8.95 | 4.5 |
+| success / background | 5.59 | 10.40 | 4.5 |
+| success / surfaceContainerLow | 5.79 | 9.68 | 4.5 |
+| onSuccessContainer / successContainer | 11.18 | 8.32 | 4.5 |
+| warning / background | 7.79 | 13.80 | 4.5 |
+| warning / surfaceContainerLow | 8.07 | 12.85 | 4.5 |
+| onWarningContainer / warningContainer | 11.39 | 8.51 | 4.5 |
+| outline / background | 4.36 | 6.01 | 3 |
+| outline / surfaceContainerLow | 4.51 | 5.60 | 3 |
+| outline / surfaceContainerHigh | 3.87 | 4.62 | 3 |
 
 Regras: `outlineVariant` só em divisórias decorativas. Não usar transparência em texto. Pares fora da tabela precisam ser calculados antes.
 
-No código: preencher `lightColorScheme` e `darkColorScheme` com os papéis acima (também `surfaceContainerLowest` = branco/`#0B0F0D` e `surfaceContainerHighest` = `#DFE6E2`/`#323835`, só como fundo de `onSurface`); `success` e `warning` em um `CompositionLocal` próprio. O tema XML da janela precisa de versão escura para não piscar branco ao abrir.
+No código: `ui/theme/Color.kt` (todos os papéis); `success` e `warning` em um `CompositionLocal` próprio. O tema XML da janela tem versão escura para não piscar branco ao abrir.
 
 ### 3.3 Tipografia
-Fonte do sistema, em `sp`.
+Atkinson Hyperlegible Next, em `sp`.
 
 | Uso | Estilo M3 | Tamanho / linha | Peso |
 |---|---|---|---|
@@ -314,7 +325,7 @@ Dizem o que houve e como resolver, junto ao campo, sem apagar o que foi digitado
 | Parcelas | "Escolha de 1 a 48 parcelas." |
 | Cartão com compras | "Este cartão tem compras e não pode ser excluído." |
 | Falha ao salvar | "Não foi possível salvar. Tente de novo." |
-| Backup inválido | "Este arquivo não é um backup do The Bill. Nada foi alterado." |
+| Backup inválido | "Este arquivo não é um backup do Balcão. Nada foi alterado." |
 | Falha no backup | "O backup não foi salvo. Tente outra pasta." |
 
 Confirmações: título com o objeto ("Excluir a compra de Atacadão?"), consequência ("As 3 parcelas também serão excluídas."), botões "Cancelar" e "Excluir".

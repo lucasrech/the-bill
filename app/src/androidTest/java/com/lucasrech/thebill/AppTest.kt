@@ -244,7 +244,7 @@ class AppTest {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
         val file = File(context.cacheDir, "teste.pdf")
         val lines = listOf(ReportLine("Resumo", heading = true)) + List(80) { ReportLine("Linha $it", "R$ 1,00") }
-        ReportPdf.write(file, "The Bill · Balanço", lines)
+        ReportPdf.write(file, "Balcão · Balanço", lines, context)
         PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
             assertEquals(2, pdf.pageCount)
             pdf.openPage(0).use { page ->

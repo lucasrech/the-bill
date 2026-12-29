@@ -12,6 +12,8 @@ import com.lucasrech.thebill.data.repository.SqliteSaleRepository
 import com.lucasrech.thebill.data.repository.SqliteSettingsRepository
 import com.lucasrech.thebill.data.repository.SqliteStockRepository
 import com.lucasrech.thebill.domain.backup.BackupFormat
+import com.lucasrech.thebill.notifications.AlertScheduler
+import com.lucasrech.thebill.ui.home.DismissedAlerts
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -43,6 +45,24 @@ class BackupManager(context: Context, private val database: Database) {
 
     fun lastBackup(): LocalDate? =
         preferences.getLong(LAST_BACKUP, NEVER).takeIf { it != NEVER }?.let(LocalDate::ofEpochDay)
+
+    /**
+     * Apaga tudo o que o app guarda no aparelho, como numa instalação nova. Os arquivos de backup
+     * que o usuário salvou ficam fora do app e continuam lá.
+     */
+    fun eraseAll() {
+        AlertScheduler.reset(context)
+        database.close()
+        context.deleteDatabase(Database.NAME)
+        listOf(candidate, previous, File(previous.path + ".tmp"), File(current.path + ".voltar"))
+            .forEach { it.delete() }
+        context.filesDir.listFiles().orEmpty()
+            .filter { it.name.startsWith("antes-da-v") }
+            .forEach { it.deleteRecursively() }
+        context.cacheDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+        preferences.edit().clear().apply()
+        DismissedAlerts(context).clear()
+    }
 
     suspend fun export(uri: Uri) {
         val snapshot = File(context.cacheDir, "backup.tmp")

@@ -240,6 +240,39 @@ class AppTest {
     }
 
     @Test
+    fun excluirCartaoApagaAsCompras() {
+        card()
+        buy("Atacado", 30_000)
+        open()
+
+        tap("Mais")
+        tap("Cartões")
+        tap("Azul")
+        tap("Excluir cartão")
+        shot("30-excluir-cartao")
+        tap("Excluir")
+
+        assertEquals(0, SqliteCardRepository(database).cards().size)
+        assertEquals(0, purchases.purchases().size)
+    }
+
+    @Test
+    fun apagarTodosOsDados() {
+        card()
+        buy("Atacado", 30_000)
+        open()
+
+        tap("Mais")
+        tap("Ajustes e backup")
+        tap("Apagar todos os dados")
+        shot("31-apagar-tudo")
+        tap("Apagar tudo")
+
+        assertEquals(0, SqliteCardRepository(database).cards().size)
+        assertEquals(0, purchases.purchases().size)
+    }
+
+    @Test
     fun relatorioViraPdf() {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
         val file = File(context.cacheDir, "teste.pdf")

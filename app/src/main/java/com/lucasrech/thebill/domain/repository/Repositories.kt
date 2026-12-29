@@ -17,8 +17,8 @@ interface CardRepository {
     fun cards(): List<Card>
     fun saveCard(card: Card)
 
-    /** false se o cartão tem compras. */
-    fun deleteCard(id: Long): Boolean
+    /** Apaga o cartão junto com as compras, parcelas e pagamentos dele. */
+    fun deleteCard(id: Long)
 }
 
 interface PurchaseRepository {

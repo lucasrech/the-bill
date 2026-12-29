@@ -73,7 +73,7 @@ Botão fixo: "Salvar compra · R$ 300,00". Ao salvar, avisa "Compra salva. Estoq
 
 ### 2.4 Cartões
 **Lista:** apelido, "Fecha dia 3 · Vence dia 10", limite. **(P)** "Disponível R$ X de R$ Y" com barra e texto.
-**Formulário:** Apelido (ajuda: "Ex.: Nubank da loja. Nunca digite o número do cartão."), Dia do fechamento, Dia do vencimento, Limite. Ajuda nos dias: "Está na sua fatura." Erros aparecem no próprio campo. Excluir cartão com compras mostra o motivo.
+**Formulário:** Apelido (ajuda: "Ex.: Nubank da loja. Nunca digite o número do cartão."), Dia do fechamento, Dia do vencimento, Limite. Ajuda nos dias: "Está na sua fatura." Erros aparecem no próprio campo. Excluir cartão apaga junto as compras, parcelas e pagamentos dele, depois de confirmar. Em Ajustes, "Apagar todos os dados" zera o app (os backups salvos pelo usuário continuam).
 
 ### 2.5 Produtos
 **Lista:** busca no topo; filtros "Todos" e "Estoque baixo". Linha: nome, "12 unidades", preço de venda à direita; selo com ícone e texto "Estoque baixo" ou "Sem estoque". Botão "Novo produto".
@@ -323,7 +323,7 @@ Dizem o que houve e como resolver, junto ao campo, sem apagar o que foi digitado
 | Fornecedor vazio | "De quem você comprou?" |
 | Produto incompleto | "Falta o nome, a quantidade ou o custo." |
 | Parcelas | "Escolha de 1 a 48 parcelas." |
-| Cartão com compras | "Este cartão tem compras e não pode ser excluído." |
+| Excluir cartão com compras | "Também serão apagados: N compras deste cartão, as parcelas e os pagamentos das faturas." |
 | Falha ao salvar | "Não foi possível salvar. Tente de novo." |
 | Backup inválido | "Este arquivo não é um backup do Balcão. Nada foi alterado." |
 | Falha no backup | "O backup não foi salvo. Tente outra pasta." |

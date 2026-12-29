@@ -125,16 +125,19 @@ private fun CardForm(card: Card?, app: AppGraph, nav: Navigator) {
     }
 
     if (deleting && card != null) {
+        val purchaseCount = remember { app.purchases.purchases().count { it.cardId == card.id } }
         ConfirmDialog(
             title = "Excluir o cartão ${card.nickname}?",
-            message = "Só é possível excluir um cartão sem compras.",
+            message = deleteWarning(purchaseCount),
             onConfirm = {
                 deleting = false
-                if (app.cards.deleteCard(card.id)) {
+                try {
+                    app.cards.deleteCard(card.id)
+                    done = true
                     nav.dataChanged()
                     nav.back()
-                } else {
-                    failure = "Este cartão tem compras e não pode ser excluído."
+                } catch (e: Exception) {
+                    failure = "Não foi possível excluir. Tente de novo."
                 }
             },
             onDismiss = { deleting = false },
@@ -149,4 +152,11 @@ private fun CardForm(card: Card?, app: AppGraph, nav: Navigator) {
             onDismiss = { discarding = false },
         )
     }
+}
+
+private fun deleteWarning(purchases: Int): String {
+    if (purchases == 0) return "Este cartão não tem compras."
+    val what = if (purchases == 1) "1 compra deste cartão" else "$purchases compras deste cartão"
+    return "Também serão apagados: $what, as parcelas e os pagamentos das faturas. " +
+        "Os produtos dessas compras saem do estoque. Não dá para desfazer."
 }
